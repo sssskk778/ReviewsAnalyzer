@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: core-service
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/reviews_analyzer_db
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  rabbitmq:
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    host: localhost
+    port: 5672
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/reviewsanalyzer
+
+app:
+  rabbit:
+    exchange: analyses-exchange
+    task-queue: analyses-task-queue
+    task-routing-key: analyses.routing.key
+    result-queue: analyses-results-queue
+    result-routing-key: analyses.results.key
+
+pagination:
+  page-size: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health"
+
+eureka:
+  instance:
+    preferIpAddress: true
+  client:
+    fetchRegistry: true
+    registerWithEureka: true
+    serviceUrl:
+      defaultZone: http://127.0.0.1:8070/eureka/
+
+
+

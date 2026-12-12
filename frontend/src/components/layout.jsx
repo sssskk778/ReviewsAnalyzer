@@ -1,0 +1,143 @@
+import { cloneElement, createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useMatches, useParams } from 'react-router-dom';
+import { signIn, signOut, useAuth } from '../api/auth.js';
+import { api } from '../api/reviews.js';
+import { useAction } from '../hooks/useAction.js';
+import { useResource } from '../hooks/useResource.js';
+import { Brand, Button, EmptyState, ErrorState, Icon, Loading } from './ui.jsx';
+
+const publicLinks = [['/', 'Главная'], ['/contacts', 'Контакты'], ['/pricing', 'Тарифы']];
+const dashboardLinks = [
+  ['/', 'Главная', 'home'],
+  ['/projects', 'Мои товары', 'box'],
+  ['/history', 'История анализов', 'time'],
+  ['/profile', 'Профиль', 'user'],
+  ['/settings', 'Настройки', 'sliders'],
+];
+const profileContext = createContext(null);
+
+export const email = 'support_analyzer@gmail.com';
+export const phone = '+7 (905) 335 39 61';
+export const tel = '+79053353961';
+
+export function PublicLayout() {
+  return <div className="public-layout">
+    <header className="public-header">
+      <Brand />
+      <nav aria-label="Основная навигация">{publicLinks.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}</nav>
+      <Button to="/projects" variant="primary">В кабинет <Icon name="up" /></Button>
+    </header>
+    <Outlet />
+    <footer className="public-footer">
+      <div className="public-container footer-grid">
+        <div className="footer-contacts">
+          <Brand />
+          <a className="footer-phone" href={`tel:${tel}`}>{phone}</a>
+          <a href={`mailto:${email}`}>{email}</a>
+        </div>
+        <div className="footer-links">
+          <strong>Разделы</strong>
+          <Link to="/#about">О проекте</Link>
+          <Link to="/#faq">Частые вопросы</Link>
+          <Link to="/pricing">Тарифы</Link>
+          <Link to="/contacts">Связаться с нами</Link>
+        </div>
+        <div className="footer-links">
+          <strong>Социальные сети</strong>
+          <span>Telegram и ВК · ссылки пока недоступны</span>
+        </div>
+      </div>
+    </footer>
+  </div>;
+}
+
+export function RequireAuth() {
+  const auth = useAuth();
+  const location = useLocation();
+  const [failure, setFailure] = useState('');
+  const attempt = useRef('');
+  const path = location.pathname + location.search + location.hash;
+
+  useEffect(() => {
+    if (auth.authenticated || auth.error || attempt.current === path) return;
+    attempt.current = path;
+    signIn(path).catch(() => setFailure('Не удалось открыть страницу Keycloak.'));
+  }, [auth.authenticated, auth.error, path]);
+
+  if (auth.authenticated) return <Outlet />;
+  const error = failure || auth.error;
+
+  function retry() {
+    setFailure('');
+    signIn(path).catch(() => setFailure('Не удалось открыть страницу Keycloak.'));
+  }
+
+  return <div className="auth-gate">
+    <header className="public-header"><Brand /><Link to="/">На главную</Link></header>
+    <main className="public-container">
+      {error ? <ErrorState error={{ message: error }} retry={retry} /> : <Loading label="Переходим к Keycloak…" />}
+    </main>
+  </div>;
+}
+
+export function useProfile() {
+  return useContext(profileContext);
+}
+
+export function DashboardLayout() {
+  const profile = useResource(api.me);
+  const logout = useAction();
+  const [menu, setMenu] = useState(false);
+  const matches = useMatches();
+  const location = useLocation();
+  const { id } = useParams();
+  const user = profile.data;
+  const crumbs = matches.at(-1)?.handle?.crumbs?.(id) ?? [];
+  const userLabel = user?.name || user?.email || 'Профиль';
+
+  return <profileContext.Provider value={profile}>
+    <div className="dashboard">
+      <aside className="sidebar">
+        <div className="sidebar-brand"><Brand /></div>
+        <nav className="sidebar-nav" aria-label="Разделы кабинета">
+          {dashboardLinks.map(([to, label, icon], index) => <NavLink
+            key={to} to={to} end={to === '/'} title={label}
+            className={({ isActive }) => `sidebar-link ${index === 3 ? 'sidebar-link--split' : ''} ${isActive || (to === '/projects' && location.pathname.startsWith('/analyses/')) ? 'is-active' : ''}`}
+          ><Icon name={icon} size={19} /><span>{label}</span></NavLink>)}
+        </nav>
+        <div className="sidebar-account">
+          {menu && <div className="account-menu">
+            <Link to="/profile" onClick={() => setMenu(false)}>Профиль</Link>
+            <Link to="/settings" onClick={() => setMenu(false)}>Настройки</Link>
+            <button type="button" disabled={logout.pending} onClick={() => logout.run(signOut)}>Выйти</button>
+            {logout.error && <ErrorState error={logout.error} inline />}
+          </div>}
+          <button type="button" className="account-trigger" onClick={() => setMenu(value => !value)} aria-expanded={menu} aria-label={`Аккаунт · ${userLabel}`}>
+            <span className="avatar">{(user?.name || user?.email || '?').slice(0, 1).toUpperCase()}</span>
+            <span>{userLabel}</span><Icon name="up" size={15} />
+          </button>
+        </div>
+      </aside>
+      <div className="workspace">
+        <nav className="topbar" aria-label="Хлебные крошки">
+          {crumbs.map(([label, to]) => <span key={label}>
+            {to ? <Link to={to}>{label}</Link> : <span aria-current="page">{label}</span>}
+            <span className="crumb-slash" aria-hidden="true">/</span>
+          </span>)}
+        </nav>
+        <main className="dashboard-content"><Outlet /></main>
+      </div>
+    </div>
+  </profileContext.Provider>;
+}
+
+export function NotFound() {
+  return <main className="public-container public-main">
+    <EmptyState title="Страница не найдена" action={<Button to="/">На главную</Button>}>Проверьте адрес страницы.</EmptyState>
+  </main>;
+}
+
+export function NumericRoute({ children }) {
+  const { id } = useParams();
+  return /^[1-9]\d{0,18}$/.test(id) ? cloneElement(children, { key: id }) : <Navigate to="/projects" replace />;
+}

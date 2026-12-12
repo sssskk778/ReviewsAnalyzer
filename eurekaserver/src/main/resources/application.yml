@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: eurekaserver
+
+server:
+  port: 8070
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health"
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eureka:
+  instance:
+    hostname: 127.0.0.1
+  client:
+    fetchRegistry: false
+    registerWithEureka: false
+  serviceUrl:
+    defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/

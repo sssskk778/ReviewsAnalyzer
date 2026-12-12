@@ -1,0 +1,36 @@
+spring:
+  main:
+    web-application-type: none
+
+  rabbitmq:
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    host: localhost
+    port: 5672
+    listener:
+      simple:
+        prefetch: 1
+
+llm:
+  api-key: ${LLM_API_KEY}
+  model: gemini-3.5-flash-lite
+  url: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+
+app:
+  rabbit:
+    exchange: analyses-exchange
+    task-queue: analyses-task-queue
+    task-routing-key: analyses.routing.key
+    result-queue: analyses-results-queue
+    result-routing-key: analyses.results.key
+
+management:
+  server:
+    port: 8090
+  endpoints:
+    web:
+      exposure:
+        include: "health"
+
+analysis:
+  batch-size: 40

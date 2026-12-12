@@ -1,0 +1,26 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+
+# Frontend
+node_modules/
+dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Keycloak backups and databases
+keycloak-recovery/
+*.mv.db
+*.trace.db
+*.tar
+
+# Logs
+*.log
+
+# Maven build output
+**/target/
