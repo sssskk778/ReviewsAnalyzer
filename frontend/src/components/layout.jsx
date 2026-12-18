@@ -1,10 +1,13 @@
-import { cloneElement, createContext, useContext, useEffect, useRef, useState } from 'react';
+import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useMatches, useParams } from 'react-router-dom';
 import { signIn, signOut, useAuth } from '../api/auth.js';
 import { api } from '../api/reviews.js';
+import { analysisTrail } from '../analysisNavigation.js';
 import { useAction } from '../hooks/useAction.js';
 import { useResource } from '../hooks/useResource.js';
 import { Brand, Button, EmptyState, ErrorState, Icon, Loading } from './ui.jsx';
+import { Notifications } from './Notifications.jsx';
+import { DashboardEvents, useDashboardReload } from './DashboardEvents.jsx';
 
 const publicLinks = [['/', 'Главная'], ['/contacts', 'Контакты'], ['/pricing', 'Тарифы']];
 const dashboardLinks = [
@@ -15,6 +18,7 @@ const dashboardLinks = [
   ['/settings', 'Настройки', 'sliders'],
 ];
 const profileContext = createContext(null);
+const numericId = /^[1-9]\d{0,18}$/;
 
 export const email = 'support_analyzer@gmail.com';
 export const phone = '+7 (905) 335 39 61';
@@ -75,7 +79,7 @@ export function RequireAuth() {
   return <div className="auth-gate">
     <header className="public-header"><Brand /><Link to="/">На главную</Link></header>
     <main className="public-container">
-      {error ? <ErrorState error={{ message: error }} retry={retry} /> : <Loading label="Переходим к Keycloak…" />}
+      {error ? <ErrorState error={{ message: error }} retry={retry} /> : <Loading className="loading--auth" />}
     </main>
   </div>;
 }
@@ -85,6 +89,10 @@ export function useProfile() {
 }
 
 export function DashboardLayout() {
+  return <DashboardEvents><DashboardContent /></DashboardEvents>;
+}
+
+function DashboardContent() {
   const profile = useResource(api.me);
   const logout = useAction();
   const [menu, setMenu] = useState(false);
@@ -92,7 +100,13 @@ export function DashboardLayout() {
   const location = useLocation();
   const { id } = useParams();
   const user = profile.data;
-  const crumbs = matches.at(-1)?.handle?.crumbs?.(id) ?? [];
+  const handle = matches.at(-1)?.handle;
+  const analysisId = handle?.analysis && numericId.test(id) ? id : null;
+  const loadAnalysis = useCallback(signal => api.analysis(analysisId, signal), [analysisId]);
+  const analysis = useResource(analysisId ? loadAnalysis : null, { keepDataOnReload: true });
+  useDashboardReload('analysis-changed', analysis.reload, { analysisId, enabled: !!analysisId });
+  const crumbs = handle?.analysis ? analysisTrail(analysis.data, location) : handle?.crumbs?.() ?? [];
+  const activeSection = handle?.analysis ? crumbs[0]?.[1]?.split('?')[0] : null;
   const userLabel = user?.name || user?.email || 'Профиль';
 
   return <profileContext.Provider value={profile}>
@@ -102,14 +116,14 @@ export function DashboardLayout() {
         <nav className="sidebar-nav" aria-label="Разделы кабинета">
           {dashboardLinks.map(([to, label, icon], index) => <NavLink
             key={to} to={to} end={to === '/'} title={label}
-            className={({ isActive }) => `sidebar-link ${index === 3 ? 'sidebar-link--split' : ''} ${isActive || (to === '/projects' && location.pathname.startsWith('/analyses/')) ? 'is-active' : ''}`}
+            className={({ isActive }) => `sidebar-link ${index === 3 ? 'sidebar-link--split' : ''} ${isActive || to === activeSection ? 'is-active' : ''}`}
           ><Icon name={icon} size={19} /><span>{label}</span></NavLink>)}
         </nav>
         <div className="sidebar-account">
           {menu && <div className="account-menu">
             <Link to="/profile" onClick={() => setMenu(false)}>Профиль</Link>
             <Link to="/settings" onClick={() => setMenu(false)}>Настройки</Link>
-            <button type="button" disabled={logout.pending} onClick={() => logout.run(signOut)}>Выйти</button>
+            <Button busy={logout.pending} onClick={() => logout.run(signOut)}>Выйти</Button>
             {logout.error && <ErrorState error={logout.error} inline />}
           </div>}
           <button type="button" className="account-trigger" onClick={() => setMenu(value => !value)} aria-expanded={menu} aria-label={`Аккаунт · ${userLabel}`}>
@@ -119,13 +133,17 @@ export function DashboardLayout() {
         </div>
       </aside>
       <div className="workspace">
-        <nav className="topbar" aria-label="Хлебные крошки">
-          {crumbs.map(([label, to]) => <span key={label}>
-            {to ? <Link to={to}>{label}</Link> : <span aria-current="page">{label}</span>}
-            <span className="crumb-slash" aria-hidden="true">/</span>
-          </span>)}
-        </nav>
-        <main className="dashboard-content"><Outlet /></main>
+        <header className="topbar">
+          <nav className="breadcrumbs" aria-label="Хлебные крошки">
+            {crumbs.map(([label, to], index) => <span key={label}>
+              {to ? <Link to={to}>{label}</Link> : <span aria-current={index === crumbs.length - 1 ? 'page' : undefined}>{label}</span>}
+              {(index < crumbs.length - 1 || (crumbs.length === 1 && !handle?.analysis))
+                && <span className="crumb-slash" aria-hidden="true">/</span>}
+            </span>)}
+          </nav>
+          <Notifications email={user?.email} ready={!profile.pending} />
+        </header>
+        <main className="dashboard-content"><Outlet context={{ analysis, crumbs }} /></main>
       </div>
     </div>
   </profileContext.Provider>;
@@ -139,5 +157,5 @@ export function NotFound() {
 
 export function NumericRoute({ children }) {
   const { id } = useParams();
-  return /^[1-9]\d{0,18}$/.test(id) ? cloneElement(children, { key: id }) : <Navigate to="/projects" replace />;
+  return numericId.test(id) ? cloneElement(children, { key: id }) : <Navigate to="/projects" replace />;
 }

@@ -32,21 +32,14 @@ public record AnalysisResponse(
         @Schema(description = "Средняя оценка по отзывам", example = "4.5")
         double averageRating,
 
-        @Schema(description = "Количество положительных отзывов", example = "90")
-        int positiveReviews,
-
-        @Schema(description = "Количество нейтральных отзывов", example = "15")
-        int neutralReviews,
-
-        @Schema(description = "Количество отрицательных отзывов", example = "15")
-        int negativeReviews,
-
         @Schema(description = "Краткое резюме анализа", example = "Покупатели хвалят качество, но жалуются на размер")
         String summary,
 
         @Schema(description = "Текст ошибки, если анализ не удался",
                 example = "LLM API недоступен после 5 попыток")
-        String errorMessage
+        String errorMessage,
+
+        int number
 ) {
     public static AnalysisResponse from(Analysis analysis) {
         return new AnalysisResponse(
@@ -57,10 +50,8 @@ public record AnalysisResponse(
                 analysis.getFinishedAt(),
                 analysis.getTotalReviews(),
                 analysis.getAverageRating(),
-                analysis.getPositiveReviews(),
-                analysis.getNeutralReviews(),
-                analysis.getNegativeReviews(),
                 analysis.getSummary(),
-                analysis.getErrorMessage());
+                analysis.getErrorMessage(),
+                analysis.getNumber());
     }
 }

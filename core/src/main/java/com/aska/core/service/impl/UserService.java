@@ -21,6 +21,7 @@ public class UserService implements IUserService {
     private final UserRepository userRepository;
     private final AnalysisRepository analysisRepository;
 
+
     @Transactional
     @Override
     public void ensureExists(String email, String name){
@@ -40,9 +41,7 @@ public class UserService implements IUserService {
     public User getByEmail(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Пользователь не найден"));
-
-        long count = getMonthlyAnalysisCount(user);
-        user.setMonthlyAnalysisCount(count);
+        user.setMonthlyAnalysisCount(getMonthlyAnalysisCount(user)); // хз
         return user;
     }
 

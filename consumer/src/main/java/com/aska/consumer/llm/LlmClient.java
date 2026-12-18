@@ -75,7 +75,7 @@ public class LlmClient {
                     "model", model,
                     "temperature", 0.2,
                     "response_format", Map.of("type", "json_object"),
-                    "reasoning_effort", "low",
+                    "reasoning_effort", "high",
                     "messages", List.of(Map.of("role","user","content",prompt))
 
             ));

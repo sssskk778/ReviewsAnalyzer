@@ -27,7 +27,7 @@ const item = (path, title, element, crumbs = () => [[title]]) => ({
 });
 
 const root = createRoot(document.getElementById('root'));
-root.render(<Loading label="Открываем ReviewsAnalyzer…" />);
+root.render(<Loading className="loading--viewport" />);
 await initializeAuth();
 
 const router = createBrowserRouter([
@@ -41,8 +41,7 @@ const router = createBrowserRouter([
     item('/projects', 'Мои товары', <Projects />),
     item('/projects/:id', 'Карточка товара', <NumericRoute><Project /></NumericRoute>,
       () => [['Мои товары', '/projects'], ['Карточка товара']]),
-    item('/analyses/:id', 'Анализ', <NumericRoute><Analysis /></NumericRoute>,
-      id => [['Мои товары', '/projects'], [`Анализ №${id}`]]),
+    { ...item('/analyses/:id', 'Анализ', <NumericRoute><Analysis /></NumericRoute>), handle: { analysis: true } },
     item('/history', 'История анализов', <History />),
     item('/profile', 'Профиль', <Profile />),
     item('/settings', 'Настройки', <Settings />),

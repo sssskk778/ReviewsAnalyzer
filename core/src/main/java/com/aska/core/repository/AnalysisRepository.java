@@ -7,13 +7,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
 
+@Repository
 public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
 
     Optional<Analysis> findByAnalysisIdAndProjectUserEmail(Long analysisId, String email);
@@ -31,5 +32,6 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
 
     long countByProjectUserEmailAndStatusNotAndCreatedAtGreaterThanEqual(String email, AnalysisStatus status, LocalDateTime date);
 
-    Optional<Analysis> findFirstByProjectProjectIdAndProjectUserEmailAndStatusOrderByFinishedAtDesc(Long projectId, String email, AnalysisStatus status);
+    @Query("SELECT MAX(a.number) FROM Analysis a WHERE a.project.projectId = :projectId")
+    Optional<Integer> findMaxNumberByProjectProjectId(@Param("projectId") Long projectId);
 }

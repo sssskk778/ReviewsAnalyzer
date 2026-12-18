@@ -40,8 +40,8 @@ export function ProjectForm({ project, onClose, onSaved, onDelete }) {
         <div className="modal-actions">
           {editing && <Button variant="danger" className="modal-delete" onClick={onDelete}><Icon name="trash" />Удалить товар</Button>}
           <Button onClick={onClose}>Отмена</Button>
-          <Button type="submit" variant="primary">
-            {!editing && <Icon name="plus" />}{action.pending ? 'Сохраняем…' : editing ? 'Сохранить' : 'Добавить'}
+          <Button type="submit" variant="primary" busy={action.pending}>
+            {!editing && <Icon name="plus" />}{editing ? 'Сохранить' : 'Добавить'}
           </Button>
         </div>
       </fieldset>
@@ -57,8 +57,8 @@ export function DeleteProject({ project, onClose, onDeleted }) {
     {action.error && <ErrorState error={action.error} inline />}
     <div className="modal-actions">
       <Button disabled={action.pending} onClick={onClose}>Отмена</Button>
-      <Button disabled={action.pending} variant="danger" onClick={() => action.run(() => api.deleteProject(project.id), onDeleted)}>
-        <Icon name="trash" />{action.pending ? 'Удаляем…' : 'Удалить товар'}
+      <Button busy={action.pending} variant="danger" onClick={() => action.run(() => api.deleteProject(project.id), onDeleted)}>
+        <Icon name="trash" />Удалить товар
       </Button>
     </div>
   </Modal>;

@@ -38,7 +38,7 @@ export function Projects() {
     {(filterActive || !!projects.items?.length || projects.pending) && <SearchControls
       state={state} placeholder="Поиск товаров" filterName="marketplace" filterLabel="Маркетплейс" options={options} />}
 
-    {projects.pending ? <Loading label="Загружаем товары…" /> : projects.error
+    {projects.pending ? <Loading className="loading--page" /> : projects.error
       ? <><ErrorState error={projects.error} retry={projects.reload} />{state.page > 0 && <Button onClick={() => state.change('page', 0)}>На первую страницу</Button>}</>
       : projects.items?.length
         ? <>

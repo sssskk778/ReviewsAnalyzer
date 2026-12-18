@@ -50,7 +50,7 @@ public class AnalysisController {
     })
     @PostMapping("/projects/{projectId}/analyses")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public AnalysisResponse create(@PathVariable Long projectId, Principal principal) {
+    public Long create(@PathVariable Long projectId, Principal principal) {
         return analysisService.createAnalysis(projectId, principal.getName());
     }
 
@@ -94,10 +94,4 @@ public class AnalysisController {
     public AnalysisDetailsResponse details(@PathVariable Long analysisId, Principal principal) {
         return analysisService.detailsAnalysis(analysisId, principal.getName());
     }
-
-    @GetMapping("/projects/{projectId}/last")
-    public Optional<AnalysisResponse> last(@PathVariable Long projectId, Principal principal){
-        return analysisService.lastAnalysis(projectId,principal.getName());
-    }
-
 }

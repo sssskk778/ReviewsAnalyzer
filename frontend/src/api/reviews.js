@@ -9,6 +9,9 @@ export const api = {
   analyses: (id, query, signal) => request(`/projects/${id}/analyses`, { query, signal }).then(toPage),
   startAnalysis: (id) => request(`/projects/${id}/analyses`, { method: 'POST' }),
   analysis: (id, signal) => request(`/analyses/${id}`, { signal }),
+  notifications: (signal) => request('/notifications', { signal }),
+  readNotification: (id) => request(`/notifications/${id}/read`, { method: 'DELETE' }),
+  readAllNotifications: () => request('/notifications/read-all', { method: 'DELETE' }),
   me: (signal) => request('/users/me', { signal }),
   contact: (body) => request('/public/contact', { method: 'POST', body, publicRequest: true }),
 };

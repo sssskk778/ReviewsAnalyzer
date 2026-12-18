@@ -8,15 +8,19 @@ export function Icon({ name, size = 18, className = '' }) {
   return <span aria-hidden="true" className={`icon ${className}`} style={{ width: size, height: size, maskImage: `url("${asset(name)}")` }} />;
 }
 
-export function Button({ to, href, variant = 'secondary', className = '', children, ...props }) {
+export function Button({ to, href, variant = 'secondary', className = '', busy = false, children, ...props }) {
   const styling = `button button--${variant} ${className}`;
   if (to) return <Link to={to} className={styling} {...props}>{children}</Link>;
   if (href) return <a href={href} className={styling} {...props}>{children}</a>;
-  return <button type="button" className={styling} {...props}>{children}</button>;
+  return <button type="button" className={busy ? `${styling} button--busy` : styling}
+    {...props} aria-busy={busy || undefined} aria-label={busy ? props['aria-label'] || 'Загрузка' : props['aria-label']}
+    disabled={busy || props.disabled}>
+    {busy ? <><span className="button-content">{children}</span><Spinner /></> : children}
+  </button>;
 }
 
 export function Brand() {
-  return <Link to="/" className="brand">
+  return <Link to="/" className="brand" aria-label="AI Review Analyzer">
     <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
     <span>AI Review Analyzer</span>
   </Link>;
@@ -40,8 +44,12 @@ export function ErrorState({ error, retry, inline = false }) {
   </div>;
 }
 
-export function Loading({ label = 'Загрузка…' }) {
-  return <div className="notice notice--panel" role="status"><span className="spinner" />{label}</div>;
+function Spinner() {
+  return <span className="spinner" aria-hidden="true" />;
+}
+
+export function Loading({ className = '' }) {
+  return <div className={`loading ${className}`} role="status" aria-label="Загрузка"><Spinner /></div>;
 }
 
 export function EmptyState({ icon = 'box', title, children, action, compact = false }) {
@@ -116,7 +124,7 @@ export function ProductImage({ product, mode = 'cover', badge = false }) {
   return <div className={`product-image product-image--${mode}`}>
     {url && url !== failedUrl
       ? <img src={url} alt="" loading={mode === 'cover' ? 'lazy' : 'eager'} referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} />
-      : <Icon name="socks" size={{ cover: 66, small: 28, detail: 52 }[mode]} />}
+      : <Icon name="box" size={{ cover: 66, small: 28, detail: 52 }[mode]} />}
     {badge && <MarketplaceBadge marketplace={product.marketplace} />}
   </div>;
 }

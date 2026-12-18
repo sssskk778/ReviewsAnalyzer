@@ -47,12 +47,29 @@ CREATE TABLE IF NOT EXISTS analysis (
     summary TEXT NULL,
     recommendations TEXT NULL,
     error_message TEXT NULL,
+    number_analysis INT NOT NULL,
     project_id BIGINT NOT NULL,
     PRIMARY KEY (analysis_id),
+    UNIQUE KEY uk_analysis_project_number (project_id, number_analysis),
     KEY idx_analysis_project_status (project_id, status),
     KEY idx_analysis_project_created (project_id, created_at),
     CONSTRAINT fk_analysis_project
     FOREIGN KEY (project_id) REFERENCES project (project_id) ON DELETE CASCADE
+    ) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS analysis_rating_distribution (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    analysis_id BIGINT NOT NULL,
+    rating INT NOT NULL,
+    count INT NOT NULL DEFAULT 0,
+
+    CONSTRAINT fk_rating_distribution_analysis
+    FOREIGN KEY (analysis_id)
+    REFERENCES analysis (analysis_id)
+    ON DELETE CASCADE,
+
+    CONSTRAINT uq_analysis_rating
+    UNIQUE (analysis_id, rating)
     ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS analysis_aspect (

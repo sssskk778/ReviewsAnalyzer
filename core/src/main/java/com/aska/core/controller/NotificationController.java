@@ -21,12 +21,7 @@ public class NotificationController {
         return notificationService.list(principal.getName());
     }
 
-    @GetMapping("/unread-count")
-    public long getUnreadCount(Principal principal){
-        return notificationService.getUnreadCount(principal.getName());
-    }
-
-    @DeleteMapping("/{id}/read")
+    @DeleteMapping("/{notificationId}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void read(Principal principal, @PathVariable Long notificationId){
         notificationService.read(principal.getName(), notificationId);

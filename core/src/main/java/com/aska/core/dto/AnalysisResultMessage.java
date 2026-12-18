@@ -14,7 +14,12 @@ public record AnalysisResultMessage(Long analysisId,
                                     String summary,
                                     String recommendations,
                                     String errorMessage,
+                                    List<RatingDto> ratingDistribution,
                                     List<AspectDto> aspects) {
+
+    public record RatingDto(int rating, int count) {
+
+    }
     public record AspectDto(String name, String category,
                             int mentionCount, int positiveMentions,
                             int negativeMentions){

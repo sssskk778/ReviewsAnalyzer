@@ -3,6 +3,7 @@ package com.aska.core.service.impl;
 import com.aska.core.dto.AnalysisDetailsResponse;
 import com.aska.core.dto.AnalysisResponse;
 import com.aska.core.dto.AnalysisTaskMessage;
+import com.aska.core.events.DashboardUpdate;
 import com.aska.core.exception.BadRequestException;
 import com.aska.core.exception.ConflictException;
 import com.aska.core.exception.NotFoundException;
@@ -17,6 +18,7 @@ import com.aska.core.service.IAnalysisService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +41,7 @@ public class AnalysisService implements IAnalysisService {
     private final UserRepository userRepository;
     private final UserService userService;
     private final RabbitTemplate rabbitTemplate;
+    private final ApplicationEventPublisher events;
 
     @Value("${app.rabbit.exchange}")
     private String exchange;
@@ -49,12 +52,12 @@ public class AnalysisService implements IAnalysisService {
     @Value("${pagination.page-size}")
     private int size;
 
-    private static final int MAX_ANALYSES_PER_MONTH = 20;
+
     private static final List<AnalysisStatus> ACTIVE = List.of(AnalysisStatus.PENDING, AnalysisStatus.PROCESSING);
 
     @Transactional
     @Override
-    public AnalysisResponse createAnalysis(Long projectId, String email) {
+    public Long createAnalysis(Long projectId, String email) {
         Project project = getOwnedProject(projectId, email);
 
         if(analysisRepository.existsByProjectProjectIdAndStatusIn(projectId, ACTIVE)){
@@ -65,15 +68,20 @@ public class AnalysisService implements IAnalysisService {
                 .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
 
         long currentPeriodCount = userService.getMonthlyAnalysisCount(user);
-        if (currentPeriodCount >= MAX_ANALYSES_PER_MONTH) {
-            throw new ConflictException("Превышен лимит анализов за месяц: " + MAX_ANALYSES_PER_MONTH);
+        int limit = user.getTier().getMonthlyAnalysisLimit();
+
+        if (currentPeriodCount >= limit) {
+            throw new ConflictException("Превышен лимит анализов за месяц: " + user.getTier().getMonthlyAnalysisLimit());
         }
 
         Analysis analysis = new Analysis();
         analysis.setProject(project);
         analysis.setStatus(AnalysisStatus.PENDING);
         analysis.setCreatedAt(LocalDateTime.now());
+        int nextNumber = analysisRepository.findMaxNumberByProjectProjectId(projectId).orElse(0) + 1;
+        analysis.setNumber(nextNumber);
         analysisRepository.save(analysis);
+        events.publishEvent(DashboardUpdate.analysis(email, projectId, analysis.getAnalysisId()));
 
         AnalysisTaskMessage analysisTaskMessage = new AnalysisTaskMessage(analysis.getAnalysisId(),projectId, project.getMarketplaceUrl());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -82,7 +90,7 @@ public class AnalysisService implements IAnalysisService {
                 rabbitTemplate.convertAndSend(exchange,taskRoutingKey, analysisTaskMessage);
             }
         });
-        return AnalysisResponse.from(analysis);
+        return analysis.getAnalysisId();
     }
 
     @Transactional(readOnly = true)
@@ -108,18 +116,6 @@ public class AnalysisService implements IAnalysisService {
                 .orElseThrow(() -> new NotFoundException("Анализ этого продукта не найден"));
         return AnalysisDetailsResponse.from(analysis);
     }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<AnalysisResponse> lastAnalysis(Long projectId, String email){
-        getOwnedProject(projectId, email);
-
-        return analysisRepository
-                .findFirstByProjectProjectIdAndProjectUserEmailAndStatusOrderByFinishedAtDesc(projectId,
-                        email, AnalysisStatus.COMPLETED)
-                .map(AnalysisResponse::from);
-    }
-
 
     private Project getOwnedProject(Long projectId, String email) {
         return projectRepository.findByProjectIdAndUserEmail(projectId, email)

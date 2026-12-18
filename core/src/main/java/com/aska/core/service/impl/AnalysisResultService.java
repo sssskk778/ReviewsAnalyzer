@@ -1,17 +1,22 @@
 package com.aska.core.service.impl;
 
 import com.aska.core.dto.AnalysisResultMessage;
+import com.aska.core.enums.AnalysisStatus;
+import com.aska.core.events.DashboardUpdate;
 import com.aska.core.model.Analysis;
 import com.aska.core.model.AnalysisAspect;
-import com.aska.core.enums.AnalysisStatus;
+import com.aska.core.model.AnalysisRatingDistribution;
 import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.service.IAnalysisResultService;
 import com.aska.core.service.INotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +24,7 @@ public class AnalysisResultService implements IAnalysisResultService {
 
     private final AnalysisRepository analysisRepository;
     private final INotificationService notificationService;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     @Override
@@ -32,10 +38,16 @@ public class AnalysisResultService implements IAnalysisResultService {
         }
 
         analysis.setStatus(message.status());
+        events.publishEvent(DashboardUpdate
+                .analysis(analysis.getProject().getUser().getEmail(),
+                analysis.getProject().getProjectId(),
+                analysis.getAnalysisId()
+        ));
+
 
         if(message.status() == AnalysisStatus.PROCESSING){
             analysis.setStartedAt(LocalDateTime.now());
-            notificationService.create(analysis, "Aнализ № " + analysis.getAnalysisId(), "Начался анализ отзывов вашего товара.");
+            notificationService.create(analysis, "Aнализ № " + analysis.getNumber(), "Начался анализ отзывов товара: " + analysis.getProject().getProductName());
             return;
         }
 
@@ -51,6 +63,21 @@ public class AnalysisResultService implements IAnalysisResultService {
             analysis.setSummary(message.summary());
             analysis.setRecommendations(message.recommendations());
 
+            List<AnalysisRatingDistribution> distribution =
+                    message.ratingDistribution() == null ? new ArrayList<>()
+                            : message.ratingDistribution().stream()
+                            .map(dto -> {
+                                AnalysisRatingDistribution stat = new AnalysisRatingDistribution();
+                                stat.setRating(dto.rating());
+                                stat.setCount(dto.count());
+                                stat.setAnalysis(analysis);
+                                return stat;
+                            })
+                            .toList();
+
+            analysis.getRatingDistribution().clear();
+            analysis.getRatingDistribution().addAll(distribution);
+
             analysis.getAspects().clear();
             analysis.getAspects().addAll(
                     message.aspects().stream().map(a -> {
@@ -65,12 +92,21 @@ public class AnalysisResultService implements IAnalysisResultService {
                     })
                     .toList());
 
-            notificationService.create(analysis, "Aнализ № " + analysis.getAnalysisId(), "Анализ отзывов успешно завершён.");
+            notificationService.create(analysis, "Aнализ № " + analysis.getNumber(), "Анализ отзывов товара: " + analysis.getProject().getProductName() + " успешно завершён.");
         }
 
         if (message.status() == AnalysisStatus.FAILED) {
-            notificationService.create(analysis, "Ошибка анализа № " + analysis.getAnalysisId(),
-                    "Не удалось выполнить анализ. " + message.errorMessage());
+            String notificationMessage = "Не удалось выполнить анализ товара: " +
+                    analysis.getProject().getProductName() + ". " + message.errorMessage();
+            if (notificationMessage.length() > 255) {
+                notificationMessage = notificationMessage.substring(0, 252) + "...";
+            }
+            notificationService.create(analysis, "Ошибка анализа № " + analysis.getNumber(), notificationMessage);
+        }
+
+        if (message.status() == AnalysisStatus.NO_DATA) {
+            notificationService.create(analysis, "Aнализ № " + analysis.getNumber(),
+                    "Не удалось выполнить анализ товара: " + analysis.getProject().getProductName() + ". " + "Нет отзывов.");
         }
     }
 }

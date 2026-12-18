@@ -46,7 +46,7 @@ export function useListParams(filterName, allowed) {
   return { page, sortDirection, filter, query, change };
 }
 
-export function usePagedList(readPage, filterName, params, matches, pollWhen) {
+export function usePagedList(readPage, filterName, params, matches, { keepDataOnReload = false } = {}) {
   const { query, page, sortDirection, filter } = params;
   const [term, setTerm] = useState(() => normalized(query));
   useEffect(() => {
@@ -61,7 +61,7 @@ export function usePagedList(readPage, filterName, params, matches, pollWhen) {
     return readPage({ ...criteria, page: serverPage }, signal);
   }, [readPage, filterName, filter, sortDirection, term, matches, serverPage]);
 
-  const resource = useResource(load, { pollWhen });
+  const resource = useResource(load, { keepDataOnReload });
   const result = resource.data;
   const items = term && result ? result.items.slice(page * result.size, (page + 1) * result.size) : result?.items;
   return { ...resource, items, totalPages: result?.totalPages ?? 0, searching: !!term, pending: resource.pending || normalized(query) !== term };

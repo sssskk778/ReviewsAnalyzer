@@ -47,6 +47,10 @@ body,
     display: none !important;
 }
 
+.card-pf:has(.ra-shell) > .login-pf-header:not(:has(#kc-locale, #kc-username)) {
+    display: none;
+}
+
 #kc-content,
 #kc-content-wrapper {
     width: 100%;
@@ -72,11 +76,12 @@ body,
 .ra-shell {
     position: relative;
     isolation: isolate;
-    min-height: 100vh;
+    overflow: clip;
+    min-height: 100dvh;
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 48px 90px;
+    padding: 50px 90px;
 
     display: grid;
     grid-template-columns: minmax(0, 1fr) 570px;
@@ -86,32 +91,52 @@ body,
 
 /* Фоновая мягкая подсветка */
 
-.ra-shell::before {
+.ra-shell::before,
+.ra-shell::after {
     content: "";
-    position: fixed;
+    position: absolute;
     z-index: -1;
     width: 880px;
-    height: 670px;
-    left: -300px;
-    top: 20%;
     pointer-events: none;
+}
+
+.ra-shell::before {
+    height: 670px;
+    left: -298px;
+    top: 18%;
     background: radial-gradient(
-            ellipse at center,
+            ellipse closest-side,
             rgba(114, 137, 70, .17) 0%,
             rgba(114, 137, 70, .09) 42%,
             transparent 100%
     );
 }
 
+.ra-shell::after {
+    height: 792px;
+    right: -284px;
+    top: 7.5%;
+    background: radial-gradient(ellipse closest-side, #8aa7463b, #8aa7461e 42%, #8aa74600);
+}
+
+.ra-shell-register::before {
+    top: 18.3%;
+}
+
+.ra-shell-register::after {
+    right: -180px;
+    top: 1.1%;
+}
+
 /* Левая часть */
 
 .ra-brand {
     min-width: 0;
-    min-height: min(804px, calc(100vh - 96px));
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 22px 0 0;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: 36px 1fr auto;
+    gap: 24px;
+    padding-bottom: min(7.2vh, 72px);
 }
 
 .ra-logo {
@@ -143,7 +168,7 @@ body,
     justify-content: center;
     gap: 3px;
 
-    padding: 8px;
+    padding: 8px 10px 8px 8px;
     border-radius: 9px;
     background: var(--ra-lime);
 }
@@ -168,27 +193,26 @@ body,
 }
 
 .ra-brand-copy {
-    max-width: 472px;
-    margin: auto 0;
-    padding: 50px 0;
+    align-self: center;
+    max-width: 552px;
+    margin: clamp(0px, calc((100dvh - 750px) * .272), 68px) 0 0;
 }
 
 .ra-eyebrow {
     color: var(--ra-lime);
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 17px;
     font-weight: 600;
     letter-spacing: 0;
 }
 
 .ra-brand h1 {
-    max-width: 472px;
-    margin: 26px 0 22px;
+    margin: 24px 0;
 
     color: var(--ra-text);
     font-size: 43px;
-    line-height: 1.18;
-    letter-spacing: -.035em;
+    line-height: 1.21;
+    letter-spacing: normal;
     font-weight: 600;
 }
 
@@ -198,24 +222,24 @@ body,
 
     color: var(--ra-muted);
     font-size: 16px;
-    line-height: 1.55;
+    line-height: 19px;
     font-weight: 400;
 }
 
 .ra-brand-bottom {
     position: relative;
-    padding-bottom: 18px;
+    padding-top: 16px;
 
     color: var(--ra-muted);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 16px;
 }
 
-.ra-brand-bottom::after {
+.ra-brand-bottom::before {
     content: "";
     position: absolute;
     left: 0;
-    bottom: 0;
+    top: 0;
     width: 42px;
     height: 3px;
     border-radius: 2px;
@@ -231,32 +255,24 @@ body,
 
 .ra-panel {
     width: 100%;
-    padding: 36px 48px 40px;
+    padding: 36px 48px;
 
     background: var(--ra-panel);
-    border: 1px solid var(--ra-border);
+    box-shadow: inset 0 0 0 1px var(--ra-border);
     border-radius: 20px;
 }
 
-.ra-panel-login {
-    min-height: 531px;
-}
-
-.ra-panel-register {
-    min-height: 738px;
-}
-
 .ra-panel-heading {
-    margin-bottom: 38px;
+    margin-bottom: 31px;
 }
 
 .ra-panel-heading h2 {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
 
     color: var(--ra-text);
     font-size: 30px;
-    line-height: 1.25;
-    letter-spacing: -.025em;
+    line-height: 36px;
+    letter-spacing: normal;
     font-weight: 600;
 }
 
@@ -265,7 +281,7 @@ body,
 
     color: var(--ra-muted);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 17px;
     font-weight: 400;
 }
 
@@ -287,7 +303,7 @@ body,
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
 }
 
 .ra-field label,
@@ -297,7 +313,7 @@ body,
 
     color: var(--ra-muted);
     font-size: 11px;
-    line-height: 1.3;
+    line-height: 13px;
     font-weight: 600;
     letter-spacing: .015em;
 }
@@ -364,7 +380,7 @@ body,
 
     width: 100%;
     height: 54px;
-    margin-top: 10px;
+    margin-top: 7px;
     padding: 0 18px;
 
     border: 0;
@@ -381,6 +397,10 @@ body,
     transition: filter .16s, transform .16s;
 }
 
+.ra-panel-register .ra-primary {
+    margin-top: 10px;
+}
+
 .ra-primary:hover {
     filter: brightness(1.05);
     transform: translateY(-1px);
@@ -393,16 +413,33 @@ body,
 
 /* Google */
 
+.ra-divider {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0;
+    color: var(--ra-muted);
+    font-size: 13px;
+    line-height: 16px;
+}
+
+.ra-divider::before,
+.ra-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #222923;
+}
+
 .ra-google {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 9px;
 
     width: 100%;
     height: 54px;
-    margin-top: 18px;
-    padding: 0 18px;
+    padding: 0 48px 0 18px;
 
     border: 1px solid var(--ra-google-border);
     border-radius: 10px;
@@ -426,9 +463,9 @@ body,
 
 .ra-google svg {
     display: block;
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
 }
 
 /* Переключение между входом и регистрацией */
@@ -439,29 +476,11 @@ body,
 
     color: var(--ra-muted);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 16px;
 }
 
 .ra-switch .ra-link {
-    margin-left: 4px;
-}
-
-/* Регистрация */
-
-.ra-panel-register .ra-panel-heading {
-    margin-bottom: 38px;
-}
-
-.ra-panel-register .ra-form {
-    gap: 26px;
-}
-
-.ra-panel-register .ra-field-row {
-    margin-bottom: 0;
-}
-
-.ra-panel-register .ra-primary {
-    margin-top: 10px;
+    font-size: inherit;
 }
 
 /* Ошибки и сообщения Keycloak */
@@ -508,6 +527,12 @@ body,
 
 /* Адаптивность */
 
+@media (max-width: 1360px) {
+    .ra-brand-break {
+        display: none;
+    }
+}
+
 @media (max-width: 1200px) {
     .ra-shell {
         padding-left: 48px;
@@ -531,7 +556,7 @@ body,
     }
 
     .ra-brand {
-        min-height: 0;
+        display: block;
         padding: 0;
     }
 
@@ -556,11 +581,6 @@ body,
     .ra-panel-wrap {
         max-width: 570px;
         margin: 0 auto;
-    }
-
-    .ra-panel-login,
-    .ra-panel-register {
-        min-height: 0;
     }
 }
 
@@ -596,6 +616,10 @@ body,
         font-size: 26px;
     }
 
+    .ra-google {
+        padding: 0 16px;
+    }
+
     .ra-field-row {
         grid-template-columns: 1fr;
         gap: 20px;
@@ -609,20 +633,3 @@ body,
         margin-top: 4px;
     }
 }
-
-.ra-panel-heading {
-    margin-bottom: 26px;
-}
-
-.ra-panel-register .ra-panel-heading {
-    margin-bottom: 26px;
-}
-
-.ra-panel-login {
-    padding-bottom: 30px;
-}
-
-.ra-panel-register {
-    padding-bottom: 34px;
-}
-

@@ -6,7 +6,7 @@ export function Profile() {
   const user = profile.data;
   return <div className="management-page">
     <PageHeading title="Профиль" />
-    {profile.pending ? <Loading label="Загружаем профиль…" />
+    {profile.pending ? <Loading className="loading--page" />
       : profile.error ? <ErrorState error={profile.error} retry={profile.reload} />
       : user ? <div className="profile-grid">
         <section className="card profile-card" aria-label="Учётная запись">
@@ -17,7 +17,7 @@ export function Profile() {
         </section>
         <section className="profile-limit">
           <h2>Анализов в месяц</h2>
-          <p>Данные об использовании лимита пока недоступны.</p>
+          <p>Использовано {user.monthlyAnalysisCount} из {user.monthlyAnalysisLimit} анализов</p>
           <Button to="/history"><Icon name="time" />История анализов</Button>
         </section>
       </div> : <EmptyState icon="user" title="Данные профиля отсутствуют" />}

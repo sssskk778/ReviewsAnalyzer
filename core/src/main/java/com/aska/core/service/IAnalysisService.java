@@ -9,11 +9,10 @@ import org.springframework.data.domain.Sort;
 
 public interface IAnalysisService {
 
-    AnalysisResponse createAnalysis(Long projectId, String email);
+    Long createAnalysis(Long projectId, String email);
 
     Page<AnalysisResponse> listAnalysis(Long projectId, String email,AnalysisStatus status, Sort.Direction sortDirection, int page);
 
     AnalysisDetailsResponse detailsAnalysis(Long analysisId, String email);
 
-    Optional<AnalysisResponse> lastAnalysis(Long projectId, String email);
 }

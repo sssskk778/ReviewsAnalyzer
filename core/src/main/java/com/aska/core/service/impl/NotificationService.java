@@ -1,12 +1,14 @@
 package com.aska.core.service.impl;
 
 import com.aska.core.dto.NotificationResponse;
+import com.aska.core.events.DashboardUpdate;
 import com.aska.core.exception.BadRequestException;
 import com.aska.core.model.Analysis;
 import com.aska.core.model.Notification;
 import com.aska.core.repository.NotificationRepository;
 import com.aska.core.service.INotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,7 @@ import java.util.List;
 public class NotificationService implements INotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final ApplicationEventPublisher events;
 
     @Override
     public List<NotificationResponse> list(String email) {
@@ -23,18 +26,16 @@ public class NotificationService implements INotificationService {
                 .stream().map(NotificationResponse::from).toList();
     }
 
-    @Override
-    public long getUnreadCount(String email) {
-        return notificationRepository.countByUserEmailAndIsReadFalse(email);
-    }
-
+    @Transactional
     @Override
     public void read(String email, Long notificationId) {
         Notification notification = notificationRepository.findByNotificationIdAndUserEmail(notificationId, email)
                 .orElseThrow(() -> new BadRequestException("Уведомление не найдено"));
         notificationRepository.delete(notification);
+        events.publishEvent(DashboardUpdate.notifications(email));
     }
 
+    @Transactional
     @Override
     public void readAll(String email) {
         notificationRepository.deleteByUserEmailAndIsReadFalse(email);
@@ -50,5 +51,7 @@ public class NotificationService implements INotificationService {
         notification.setMessage(message);
         notification.setRead(false);
         notificationRepository.save(notification);
+        events.publishEvent(DashboardUpdate
+                .notifications(analysis.getProject().getUser().getEmail()));
     }
 }

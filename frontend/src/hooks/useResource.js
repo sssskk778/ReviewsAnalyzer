@@ -2,39 +2,35 @@ import { useCallback, useEffect, useState } from 'react';
 
 const initialState = { data: undefined, error: null, pending: true };
 
-export function useResource(load, { pollWhen, interval = 3500 } = {}) {
+export function useResource(load, { keepDataOnReload = false } = {}) {
   const [state, setState] = useState(initialState);
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision(value => value + 1), []);
 
   useEffect(() => {
+    if (!load) return;
     const controller = new AbortController();
-    let timer;
-    let lastData;
-
     async function run() {
       try {
-        lastData = await load(controller.signal);
+        const data = await load(controller.signal);
         if (!controller.signal.aborted) {
-          setState({ load, revision, data: lastData, error: null, pending: false });
+          setState({ load, revision, data, error: null, pending: false });
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setState({ load, revision, data: lastData, error, pending: false });
+          setState(previous => ({
+            load, revision, error, pending: false,
+            data: keepDataOnReload && previous.load === load ? previous.data : undefined,
+          }));
         }
-      }
-      if (!controller.signal.aborted && pollWhen?.(lastData)) {
-        timer = setTimeout(run, interval);
       }
     }
 
     void run();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [load, interval, pollWhen, revision]);
+    return () => controller.abort();
+  }, [load, revision, keepDataOnReload]);
 
   const current = state.load === load && state.revision === revision ? state : initialState;
-  return { data: current.data, error: current.error, pending: current.pending, reload };
+  const retained = keepDataOnReload && state.load === load ? state.data : undefined;
+  return { data: current === initialState ? retained : current.data, error: current.error, pending: current.pending, reload };
 }

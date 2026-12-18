@@ -14,7 +14,9 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -59,12 +61,26 @@ public class AnalysisProcessor implements IAnalysisProcessor {
 
         double average = reviews.stream().mapToInt(Review::rating).average().orElse(0);
 
+        Map<Integer, Integer> ratingCounts = new LinkedHashMap<>();
+
+        for (int rating = 1; rating <= 5; rating++){
+            ratingCounts.put(rating,0);
+        }
+
+        for (Review review : reviews){
+            ratingCounts.merge(review.rating(), 1, Integer::sum);
+        }
+
+        List<AnalysisResultMessage.RatingDto> ratingDistribution = ratingCounts.entrySet().stream()
+                .map(entry -> new AnalysisResultMessage.RatingDto(entry.getKey(), entry.getValue())).toList();
+
+
         List<AnalysisResultMessage.AspectDto> aspects = llm.aspects().stream()
                 .map(aspect -> new AnalysisResultMessage.AspectDto(aspect.name(),aspect.category(),
                         aspect.mentionCount(), aspect.positiveMentions(), aspect.negativeMentions())).toList();
 
         return new AnalysisResultMessage(id,AnalysisStatus.COMPLETED,reviews.size(),
                 Math.round(average * 100)/100.0, llm.positiveReviews(), llm.neutralReviews(),llm.negativeReviews(),
-                llm.summary(), llm.recommendations(), null, aspects);
+                llm.summary(), llm.recommendations(), null, ratingDistribution, aspects);
     }
 }

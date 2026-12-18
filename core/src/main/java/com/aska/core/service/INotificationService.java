@@ -9,8 +9,6 @@ public interface INotificationService {
 
     List<NotificationResponse> list(String email);
 
-    long getUnreadCount(String email);
-
     void read(String email, Long notificationId);
 
     void readAll(String email);

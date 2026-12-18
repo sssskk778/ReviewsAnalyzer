@@ -13,7 +13,12 @@ public record AnalysisResultMessage(Long analysisId,
                                     String summary,
                                     String recommendations,
                                     String errorMessage,
+                                    List<RatingDto> ratingDistribution,
                                     List<AspectDto> aspects) {
+
+    public record RatingDto(int rating, int count) {
+
+    }
     public record AspectDto(String name, String category,
                             int mentionCount, int positiveMentions,
                             int negativeMentions){
@@ -21,16 +26,16 @@ public record AnalysisResultMessage(Long analysisId,
 
     public static AnalysisResultMessage started(Long id) {
         return new AnalysisResultMessage(id, AnalysisStatus.PROCESSING,
-                0, 0, 0, 0, 0, null, null, null, List.of());
+                0, 0, 0, 0, 0, null, null, null, List.of(), List.of());
     }
 
     public static AnalysisResultMessage noData(Long id) {
         return new AnalysisResultMessage(id, AnalysisStatus.NO_DATA,
-                0, 0, 0, 0, 0, null, null, null, List.of());
+                0, 0, 0, 0, 0, null, null, null, List.of(), List.of());
     }
 
     public static AnalysisResultMessage failed(Long id, String error) {
         return new AnalysisResultMessage(id, AnalysisStatus.FAILED,
-                0, 0, 0, 0, 0, null, null, error, List.of());
+                0, 0, 0, 0, 0, null, null, error, List.of(), List.of());
     }
 }

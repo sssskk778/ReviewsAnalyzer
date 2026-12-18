@@ -1,22 +1,26 @@
 <#import "template.ftl" as layout>
 
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('firstName','lastName','email','username','password','password-confirm') displayInfo=false; section>
+<@layout.registrationLayout displayMessage=false displayInfo=false; section>
   <#if section = "header">
     Регистрация
   <#elseif section = "form">
 
-    <div class="ra-shell">
+    <div class="ra-shell ra-shell-register">
       <section class="ra-brand">
         <a class="ra-logo" href="${url.loginUrl}">
           <span class="ra-logo-mark"><i></i><i></i><i></i></span>
-          <span>REVIEWS ANALYZER</span>
+          <span>AI REVIEWS ANALYZER</span>
         </a>
 
         <div class="ra-brand-copy">
           <div class="ra-eyebrow">АНАЛИЗ ОТЗЫВОВ С МАРКЕТПЛЕЙСОВ</div>
-          <h1>Помогаем бизнесу расти и лучше понимать своих клиентов</h1>
+          <h1>
+            Помогаем бизнесу расти <br class="ra-brand-break">
+            и лучше понимать <br class="ra-brand-break">
+            своих клиентов
+          </h1>
           <p>
-            приложение анализирует отзывы с Wildberries и Ozon,
+            Приложение анализирует отзывы с Wildberries и Ozon,
             выявляет достоинства и недостатки товаров и генерирует
             рекомендации по улучшению продукции
           </p>
@@ -35,7 +39,8 @@
             <p>Зарегистрируйтесь в ReviewsAnalyzer</p>
           </div>
 
-          <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
+          <#if message?has_content && !messagesPerField.existsError('firstName','lastName','email','username','password','password-confirm')
+              && (message.type != 'warning' || !isAppInitiatedAction??)>
             <div class="ra-alert ra-alert-${message.type}">
               ${kcSanitize(message.summary)?no_esc}
             </div>
@@ -171,6 +176,7 @@
           <#if social?? && social.providers?has_content>
             <#list social.providers as p>
               <#if p.alias == "google">
+                <div class="ra-divider" aria-hidden="true">или</div>
                 <a class="ra-google" href="${p.loginUrl}">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.09-1.92 3.27-4.75 3.27-8.1Z"/>

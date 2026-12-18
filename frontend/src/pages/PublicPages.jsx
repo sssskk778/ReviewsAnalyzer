@@ -165,7 +165,7 @@ function ContactForm({ topic }) {
         <Field label="Сообщение" name="message" required multiline rows={5} placeholder="Опишите ваш вопрос или предложение…" error={fieldError('message')} />
         {action.error && <ErrorState error={action.error} inline />}
         {success && <div className="notice notice--success" role="status">{success}</div>}
-        <Button variant="primary" type="submit">{action.pending ? 'Отправляем…' : 'Отправить сообщение'}</Button>
+        <Button variant="primary" type="submit" busy={action.pending}>Отправить сообщение</Button>
       </fieldset>
     </form>
   </section>;

@@ -31,6 +31,4 @@ public class User extends BaseEntity {
 
     @Transient
     private long monthlyAnalysisCount;
-
-
 }

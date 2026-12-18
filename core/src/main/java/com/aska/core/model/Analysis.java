@@ -43,6 +43,15 @@ public class Analysis {
     private Project project;
 
     @OneToMany(mappedBy = "analysis", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AnalysisRatingDistribution> ratingDistribution = new ArrayList<>();
+
+    @OneToMany(mappedBy = "analysis", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AnalysisAspect> aspects = new ArrayList<>();
+
+    @Column(name = "number_analysis", nullable = false)
+    private int number;
+
+    @OneToMany(mappedBy = "analysis", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<Notification> notifications = new ArrayList<>();
 
 }

@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/reviews.js';
+import { analysisDestination } from '../analysisNavigation.js';
 import { useAction } from './useAction.js';
 
-export function useStartAnalysis(projectId, refresh) {
+export function useStartAnalysis(projectId, refresh, historySearch) {
   const navigate = useNavigate();
   const action = useAction();
   function start() {
@@ -13,7 +14,10 @@ export function useStartAnalysis(projectId, refresh) {
         refresh?.();
         throw error;
       }
-    }, analysis => navigate(`/analyses/${analysis.id}`));
+    }, id => {
+      const { to, state } = analysisDestination(id, historySearch);
+      navigate(to, { state });
+    });
   }
   return { ...action, start };
 }
