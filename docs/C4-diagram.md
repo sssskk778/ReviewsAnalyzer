@@ -5,3 +5,7 @@
 
 ## Containers
 <img width="1084" height="564" alt="{8478EF8C-E7F0-4617-9D93-FBE3BDCAA4DD}" src="https://github.com/user-attachments/assets/9b254c2f-ccd6-4cb1-a910-aaf8ebe5a7a7" />
+
+## Backend Components
+<img width="1888" height="682" alt="{79D08244-BFAF-420E-9E90-B0304B9F7DDB}" src="https://github.com/user-attachments/assets/80bd7e9a-6c53-4383-8b39-02d31704c422" />
+
