@@ -8,7 +8,7 @@ AI Review Analyzer — это интеллектуальная система д
 
 ## 🛠️ Технологический стек
 
-- **Frontend:** React + Vite, JS
+- **Frontend:** React + Vite, JS, HTML, CSS
 - **Backend:** Java, Spring Boot, Spring Cloud
 - **Database:** MySQL
 - **Аутентификация и авторизация:** Keycloak, OAuth 2.0, Google Sign-In
