@@ -4,7 +4,10 @@ AI Review Analyzer — это интеллектуальная система д
 
 
 ## 📂 Документация
-[docs](./docs)
+[ADR](./docs/ADR.md)
+[C4-Diagram](./docs/C4-diagram.md)
+[USE_CASE](./docs/USE_CASE.md)
+[Endpoints](./docs/endpoints.md)
 
 ## 🛠️ Технологический стек
 
