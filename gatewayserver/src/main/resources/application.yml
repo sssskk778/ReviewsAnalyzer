@@ -11,6 +11,16 @@ spring:
             locator:
               enabled: false
               lowerCaseServiceId: true
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 5s
+  data:
+    redis:
+      connect-timeout: 2s
+      host: 127.0.0.1
+      port: 6379
+      timeout: 1s
+
 eureka:
   instance:
     preferIpAddress: true
@@ -28,3 +38,12 @@ management:
   endpoint:
     gateway:
       access: unrestricted
+
+
+resilience4j.circuitbreaker:
+  configs:
+    default:
+      slidingWindowSize: 10
+      permittedNumberOfCallsInHalfOpenState: 2
+      failureRateThreshold: 50
+      waitDurationInOpenState: 10000

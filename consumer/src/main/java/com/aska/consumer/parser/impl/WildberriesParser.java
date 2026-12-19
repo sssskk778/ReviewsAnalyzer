@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Component
 @Slf4j
+@Component
 public class WildberriesParser implements IReviewsParser {
 
     private static final Pattern NM_ID = Pattern.compile("/catalog/(\\d+)");

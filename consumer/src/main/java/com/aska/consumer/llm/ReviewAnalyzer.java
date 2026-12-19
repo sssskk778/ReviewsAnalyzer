@@ -73,12 +73,10 @@ public class ReviewAnalyzer {
         int negative = countTone(tones, NEGATIVE);
         int neutral = tones.length - positive - negative;
 
-        // Учитываем только аспекты, встречающиеся минимум в 3 разных отзывах.
         List<AspectCounter> topAspects = aspects.values().stream()
                 .filter(a -> a.mentions >= MIN_ASPECT_MENTIONS)
                 .sorted((a, b) -> Integer.compare(b.mentions, a.mentions))
-                .limit(MAX_ASPECTS)
-                .toList();
+                .limit(MAX_ASPECTS).toList();
 
         JsonNode summary = askSummary(
                 reviews, tones, topAspects, positive, neutral, negative
@@ -121,13 +119,7 @@ public class ReviewAnalyzer {
 
         for (int from = 0; from < withText.size(); from += effectiveBatchSize) {
             int to = Math.min(from + effectiveBatchSize, withText.size());
-
-            classifyOneBatch(
-                    reviews,
-                    withText.subList(from, to),
-                    tones,
-                    aspects
-            );
+            classifyOneBatch(reviews, withText.subList(from, to), tones, aspects);
         }
     }
 
@@ -238,10 +230,8 @@ public class ReviewAnalyzer {
                     sentiment = NEUTRAL;
                 }
 
-                batchAspects.computeIfAbsent(
-                        name,
-                        n -> new AspectCounter(n, category)
-                ).add(reviewIndex, sentiment);
+                batchAspects.computeIfAbsent(name, n -> new AspectCounter(n, category))
+                        .add(reviewIndex, sentiment);
             }
         }
     }
@@ -281,31 +271,19 @@ public class ReviewAnalyzer {
             } catch (LlmException ex) {
                 throw ex;
             } catch (Exception ex) {
-                log.warn(
-                        "Не удалось прочитать сводку от LLM (попытка {}/{}): {}",
-                        attempt,
-                        ATTEMPTS,
-                        ex.getMessage()
-                );
+                log.warn("Не удалось прочитать сводку от LLM (попытка {}/{}): {}", attempt, ATTEMPTS, ex.getMessage());
             }
         }
 
         throw new LlmException("LLM вернул недопустимую сводку");
     }
 
-    private String numberedList(
-            List<Review> reviews,
-            List<Integer> batch
-    ) {
+    private String numberedList(List<Review> reviews, List<Integer> batch) {
+
         StringBuilder sb = new StringBuilder();
-
         for (int i = 0; i < batch.size(); i++) {
-            sb.append(i + 1)
-                    .append(". ")
-                    .append(clean(reviews.get(batch.get(i)).fullText()))
-                    .append("\n");
+            sb.append(i + 1).append(". ").append(clean(reviews.get(batch.get(i)).fullText())).append("\n");
         }
-
         return sb.toString();
     }
 
@@ -326,9 +304,7 @@ public class ReviewAnalyzer {
         private final String name;
         private final String category;
 
-        // Один аспект может учитываться только один раз на один отзыв.
-        private final Map<Integer, String> reviewSentiments =
-                new LinkedHashMap<>();
+        private final Map<Integer, String> reviewSentiments = new LinkedHashMap<>();
 
         private int mentions;
         private int positive;
@@ -360,14 +336,10 @@ public class ReviewAnalyzer {
     }
 
     private String clean(String text) {
-        String oneLine = text
-                .replace('\n', ' ')
-                .replace('\r', ' ')
-                .trim();
+        String oneLine = text.replace('\n', ' ')
+                .replace('\r', ' ').trim();
 
-        return oneLine.length() > MAX_REVIEW_LENGTH
-                ? oneLine.substring(0, MAX_REVIEW_LENGTH)
-                : oneLine;
+        return oneLine.length() > MAX_REVIEW_LENGTH ? oneLine.substring(0, MAX_REVIEW_LENGTH) : oneLine;
     }
 
     private JsonNode parseJson(String content) {
@@ -417,9 +389,7 @@ public class ReviewAnalyzer {
 
         String name = raw.trim().toLowerCase(Locale.ROOT);
 
-        return name.length() > MAX_ASPECT_NAME_LENGTH
-                ? name.substring(0, MAX_ASPECT_NAME_LENGTH)
-                : name;
+        return name.length() > MAX_ASPECT_NAME_LENGTH ? name.substring(0, MAX_ASPECT_NAME_LENGTH) : name;
     }
 
     private String text(JsonNode node) {
