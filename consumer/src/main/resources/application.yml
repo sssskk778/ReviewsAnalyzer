@@ -1,10 +1,10 @@
 spring:
+  application:
+    name: consumer-service
   main:
     web-application-type: none
 
   rabbitmq:
-    username: ${RABBITMQ_USERNAME}
-    password: ${RABBITMQ_PASSWORD}
     host: localhost
     port: 5672
     listener:
@@ -24,13 +24,6 @@ app:
     result-queue: analyses-results-queue
     result-routing-key: analyses.results.key
 
-management:
-  server:
-    port: 8090
-  endpoints:
-    web:
-      exposure:
-        include: "health"
 
 analysis:
   batch-size: 40
