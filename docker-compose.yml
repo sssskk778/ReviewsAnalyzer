@@ -56,7 +56,7 @@ services:
   redis:
     image: redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: [ "CMD-SHELL", "redis-cli ping | grep PONG" ]
       timeout: 10s
@@ -83,8 +83,6 @@ services:
   core:
     image: "askka/core:${IMAGE_TAG:-s1}"
     container_name: core-ms
-    ports:
-      - "8080:8080"
     healthcheck:
       test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
       interval: 10s
@@ -98,8 +96,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      keycloak:
-        condition: service_started
+      redis:
+        condition: service_healthy
     environment:
       TZ: Europe/Moscow
       JAVA_TOOL_OPTIONS: "-Duser.timezone=Europe/Moscow"
@@ -109,8 +107,8 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
-      KEYCLOAK_URL: http://localhost:8180/realms/reviewsanalyzer
-      KEYCLOAK_JWK_URL: http://keycloak:8080/realms/reviewsanalyzer/protocol/openid-connect/certs
+      SPRING_DATA_REDIS_HOST: redis
+      GATEWAY_IDENTITY_SECRET: "${GATEWAY_IDENTITY_SECRET:?Set GATEWAY_IDENTITY_SECRET in .env}"
     extends:
       file: common-config.yml
       service: microservice-eureka-config
@@ -142,10 +140,15 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     environment:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_TIMEOUT: 1s
+      KEYCLOAK_URL: http://localhost:8180/realms/reviewsanalyzer
+      KEYCLOAK_JWK_URL: http://keycloak:8080/realms/reviewsanalyzer/protocol/openid-connect/certs
+      GATEWAY_IDENTITY_SECRET: "${GATEWAY_IDENTITY_SECRET:?Set GATEWAY_IDENTITY_SECRET in .env}"
     extends:
       file: common-config.yml
       service: microservice-eureka-config

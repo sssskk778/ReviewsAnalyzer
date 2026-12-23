@@ -3,12 +3,12 @@ package com.aska.core.service.impl;
 import com.aska.core.dto.AnalysisDetailsResponse;
 import com.aska.core.dto.AnalysisResponse;
 import com.aska.core.dto.AnalysisTaskMessage;
+import com.aska.core.enums.AnalysisStatus;
 import com.aska.core.events.DashboardUpdate;
 import com.aska.core.exception.BadRequestException;
 import com.aska.core.exception.ConflictException;
 import com.aska.core.exception.NotFoundException;
 import com.aska.core.model.Analysis;
-import com.aska.core.enums.AnalysisStatus;
 import com.aska.core.model.Project;
 import com.aska.core.model.User;
 import com.aska.core.repository.AnalysisRepository;
@@ -19,18 +19,17 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor

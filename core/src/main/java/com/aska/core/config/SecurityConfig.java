@@ -1,61 +1,57 @@
 package com.aska.core.config;
 
-import com.aska.core.security.CustomAccessDeniedHandler;
-import com.aska.core.security.CustomAuthenticationEntryPoint;
-import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
+import javax.crypto.spec.SecretKeySpec;
+import java.time.Duration;
+import java.util.Base64;
 
 @Configuration
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, KeycloakJwtConverter jwtConverter) throws Exception {
+    SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, GatewayIdentityConverter converter) throws Exception {
+        return http.sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/error", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/public/**", "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(resource -> resource
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
+                .build();
+    }
 
-        http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .cors(cors -> cors.configurationSource(new CorsConfigurationSource() {
-                @Override
-                public CorsConfiguration getCorsConfiguration(HttpServletRequest request) {
-                    CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOrigins(Collections.singletonList("http://127.0.0.1:5173"));
-                    config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-                    config.setAllowCredentials(false);
-                    config.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));
-                    config.setMaxAge(3600L);
-                    return config;
-                }
-            }) )
+    @Bean
+    JwtDecoder gatewayIdentityDecoder(@Value("${GATEWAY_IDENTITY_SECRET}") String encodedSecret) {
 
-            .csrf(csrf -> csrf.disable())
-           /* .csrf(csrf -> csrf.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-            )
-            .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class) */
+        byte[] key = Base64.getDecoder().decode(encodedSecret);
+        if (key.length != 32) {
+            throw new IllegalArgumentException(
+                    "GATEWAY_IDENTITY_SECRET должен состоять из 32 байтов in Base64");
+        }
 
-            .authorizeHttpRequests(requests -> requests
-                    .requestMatchers("/error").permitAll()
-                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                    .requestMatchers("/api/public/**").permitAll()
-                    .requestMatchers("/actuator/health/**").permitAll()
-                    .requestMatchers("/api/**").authenticated()
-                    .anyRequest().denyAll())
-            .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
-                        .authenticationEntryPoint(new CustomAuthenticationEntryPoint())
-                        .accessDeniedHandler(new CustomAccessDeniedHandler())
-            );
-        return http.build();
+        var decoder = NimbusJwtDecoder
+                .withSecretKey(new SecretKeySpec(key, "HmacSHA256"))
+                .macAlgorithm(MacAlgorithm.HS256).build();
+
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtIssuerValidator("reviews-analyzer-gateway"),
+                new JwtAudienceValidator("reviews-analyzer-core"), new JwtTimestampValidator(Duration.ZERO)));
+
+        return decoder;
     }
 }

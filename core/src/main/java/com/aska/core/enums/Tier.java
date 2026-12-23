@@ -1,5 +1,8 @@
 package com.aska.core.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum Tier {
     FREE(20),
     PRO(50),
@@ -9,9 +12,5 @@ public enum Tier {
 
     Tier(int monthlyAnalysisLimit) {
         this.monthlyAnalysisLimit = monthlyAnalysisLimit;
-    }
-
-    public int getMonthlyAnalysisLimit() {
-        return monthlyAnalysisLimit;
     }
 }

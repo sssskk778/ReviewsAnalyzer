@@ -17,12 +17,12 @@ spring:
     host: localhost
     port: 5672
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_URL:http://localhost:8180/realms/reviewsanalyzer}
-          jwk-set-uri: ${KEYCLOAK_JWK_URL:http://localhost:8180/realms/reviewsanalyzer/protocol/openid-connect/certs}
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      connect-timeout: 2s
+      timeout: 1s
 
 app:
   rabbit:
@@ -53,6 +53,4 @@ eureka:
     registerWithEureka: true
     serviceUrl:
       defaultZone: http://127.0.0.1:8070/eureka/
-
-
 

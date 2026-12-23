@@ -46,6 +46,6 @@ const router = createBrowserRouter([
     item('/profile', 'Профиль', <Profile />),
     item('/settings', 'Настройки', <Settings />),
   ] }] },
-]);
+], { basename: import.meta.env.BASE_URL });
 
 root.render(<RouterProvider router={router} />);

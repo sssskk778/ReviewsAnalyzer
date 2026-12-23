@@ -36,10 +36,15 @@ export async function request(path, { method = 'GET', body, query, signal, publi
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const url = `/api${path}${params.size ? '?' + params : ''}`;
+  const url = `${import.meta.env.BASE_URL}api${path}${params.size ? '?' + params : ''}`;
   let response;
   try {
-    response = await fetch(url, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(url, {
+      method,
+      headers,
+      signal,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError('Не удалось связаться с сервером. Проверьте подключение и повторите запрос.');
@@ -62,9 +67,9 @@ export async function request(path, { method = 'GET', body, query, signal, publi
 
   if (!response.ok) {
     throw new ApiError(
-      payload?.message || messages[response.status] || `Сервер отклонил запрос (HTTP ${response.status}).`,
-      response.status,
-      payload?.errors ?? {},
+        payload?.message || messages[response.status] || `Сервер отклонил запрос (HTTP ${response.status}).`,
+        response.status,
+        payload?.errors ?? {},
     );
   }
   if (payload == null) throw new ApiError('Сервер вернул пустой ответ.', response.status);

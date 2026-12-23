@@ -57,6 +57,7 @@ export async function connectDashboardEvents(signal, receive) {
   while (!signal.aborted) {
     const watchdog = new AbortController();
     let timer;
+
     function touch() {
       clearTimeout(timer);
       timer = setTimeout(() => watchdog.abort(), 45_000);
@@ -66,7 +67,7 @@ export async function connectDashboardEvents(signal, receive) {
       const token = await getAccessToken();
       if (!token || signal.aborted) return;
       touch();
-      const response = await fetch('/api/events', {
+      const response = await fetch(`${import.meta.env.BASE_URL}api/events`, {
         headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
         signal: AbortSignal.any([signal, watchdog.signal]),
       });

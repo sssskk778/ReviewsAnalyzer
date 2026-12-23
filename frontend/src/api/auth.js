@@ -7,6 +7,7 @@ const keycloak = new Keycloak({
   clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'reviews-analyzer-web',
 });
 
+const base = import.meta.env.BASE_URL;
 const listeners = new Set();
 const sessionMarker = 'reviews-analyzer:session';
 let snapshot = { authenticated: false, error: '' };
@@ -22,7 +23,10 @@ function rememberSession(authenticated) {
 
 function restoreSession() {
   try {
-    return sessionStorage.getItem(sessionMarker) === '1' && /^\/(projects|analyses|history|profile|settings)(\/|$)/.test(location.pathname);
+    const pathname = '/' + location.pathname.slice(base.length);
+    return location.pathname.startsWith(base)
+        && sessionStorage.getItem(sessionMarker) === '1'
+        && /^\/(projects|analyses|history|profile|settings)(\/|$)/.test(pathname);
   } catch {
     return false;
   }
@@ -39,6 +43,7 @@ keycloak.onAuthLogout = () => publish(false);
 export async function initializeAuth() {
   const options = { pkceMethod: 'S256', responseMode: 'query', checkLoginIframe: false };
   if (restoreSession()) options.onLoad = 'check-sso';
+
   try {
     const authenticated = await keycloak.init(options);
     if (authenticated) publish(true);
@@ -58,12 +63,13 @@ function subscribe(listener) {
 }
 
 export async function signIn(path = '/projects') {
-  await keycloak.login({ redirectUri: new URL(path, location.origin).href });
+  const redirectUri = new URL(base + path.replace(/^\//, ''), location.origin);
+  await keycloak.login({ redirectUri: redirectUri.href });
 }
 
 export async function signOut() {
   rememberSession(false);
-  await keycloak.logout({ redirectUri: new URL('/', location.origin).href });
+  await keycloak.logout({ redirectUri: new URL(base, location.origin).href });
 }
 
 export async function getAccessToken() {

@@ -3,26 +3,23 @@ package com.aska.core.controller;
 import com.aska.core.dto.AnalysisDetailsResponse;
 import com.aska.core.dto.AnalysisResponse;
 import com.aska.core.dto.ErrorResponse;
-import com.aska.core.service.IAnalysisService;
 import com.aska.core.enums.AnalysisStatus;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import org.springframework.data.domain.Page;
+import com.aska.core.service.IAnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.List;
-import java.util.Optional;
 
 @Tag(name = "Анализы", description = "Запуск анализа отзывов по товару и просмотр результатов")
 @RestController

@@ -1,14 +1,21 @@
 package com.aska.gatewayserver.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
+
+import java.util.Map;
 
 @RestController
 public class FallbackController {
 
     @RequestMapping("/contactSupport")
-    public Mono<String> contactSupport() {
-        return Mono.just("An error occurred. Please try after some time or contact support team!");
+    public ResponseEntity<Map<String, String>> contactSupport() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("message", "Сервис временно недоступен. Попробуйте позже."));
     }
 }

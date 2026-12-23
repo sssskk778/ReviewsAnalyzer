@@ -39,6 +39,7 @@ public class NotificationService implements INotificationService {
     @Override
     public void readAll(String email) {
         notificationRepository.deleteByUserEmailAndIsReadFalse(email);
+        events.publishEvent(DashboardUpdate.notifications(email));
     }
 
     @Transactional
