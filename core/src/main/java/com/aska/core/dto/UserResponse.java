@@ -19,12 +19,15 @@ public record UserResponse(
         @Schema(description = "Тариф пользователя")
         Tier tier,
 
+        String avatarUrl,
+
         long monthlyAnalysisCount,
 
         int monthlyAnalysisLimit
 ) {
     public static UserResponse from(User user){
         return new UserResponse(user.getUserId(), user.getEmail(), user.getName(),
-                user.getTier(), user.getMonthlyAnalysisCount(), user.getTier().getMonthlyAnalysisLimit());
+                user.getTier(), user.getAvatarUrl(), user.getMonthlyAnalysisCount(),
+                user.getTier().getMonthlyAnalysisLimit());
     }
 }

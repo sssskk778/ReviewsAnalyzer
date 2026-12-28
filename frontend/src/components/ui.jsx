@@ -72,7 +72,7 @@ export function Field({ label, name, error, multiline, className = '', ...props 
   </div>;
 }
 
-export function Modal({ title, description, onClose, blocked = false, compact = false, children }) {
+export function Modal({ title, description, onClose, blocked = false, compact = false, className = '', children }) {
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -88,7 +88,7 @@ export function Modal({ title, description, onClose, blocked = false, compact = 
   }, []);
 
   return <dialog
-    ref={ref} className={`modal ${compact ? 'modal--compact' : ''}`}
+    ref={ref} className={`modal ${compact ? 'modal--compact' : ''} ${className}`}
     aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
     onCancel={event => { event.preventDefault(); if (!blocked) onClose(); }}
     onClick={event => {

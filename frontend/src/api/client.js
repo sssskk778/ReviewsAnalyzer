@@ -17,14 +17,15 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = 'GET', body, query, signal, publicRequest = false } = {}) {
+export async function request(path, { method = 'GET', body, query, signal, publicRequest = false, image = false } = {}) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== '' && value != null) params.set(key, value);
   }
 
-  const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const headers = { Accept: image ? 'image/jpeg, image/png, application/json' : 'application/json' };
+  const formData = body instanceof FormData;
+  if (body !== undefined && !formData) headers['Content-Type'] = 'application/json';
   if (!publicRequest) {
     let token;
     try {
@@ -43,7 +44,7 @@ export async function request(path, { method = 'GET', body, query, signal, publi
       method,
       headers,
       signal,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: formData ? body : JSON.stringify(body),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -52,8 +53,16 @@ export async function request(path, { method = 'GET', body, query, signal, publi
   if (response.status === 401 && !publicRequest) expireSession();
   if (response.status === 204) return null;
 
+  const contentType = response.headers.get('content-type') ?? '';
+  if (image && response.ok) {
+    if (!/^image\/(jpeg|png)(?:;|$)/i.test(contentType)) {
+      throw new ApiError('Сервер не вернул изображение профиля.', response.status);
+    }
+    return response.blob();
+  }
+
   let payload = null;
-  if (response.headers.get('content-type')?.includes('json')) {
+  if (contentType.includes('json')) {
     try {
       const content = await response.text();
       if (content) payload = JSON.parse(content);
@@ -61,7 +70,7 @@ export async function request(path, { method = 'GET', body, query, signal, publi
       if (signal?.aborted) throw error;
       if (response.ok) throw new ApiError('Сервер вернул некорректный ответ.', response.status);
     }
-  } else if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+  } else if (response.ok && contentType.includes('text/html')) {
     throw new ApiError('API недоступен. Проверьте адрес Spring Boot.', response.status);
   }
 

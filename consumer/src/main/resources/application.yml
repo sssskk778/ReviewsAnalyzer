@@ -3,13 +3,16 @@ spring:
     name: consumer-service
   main:
     web-application-type: none
-
   rabbitmq:
     host: localhost
     port: 5672
+    template:
+      observation-enabled: true
     listener:
       simple:
         prefetch: 1
+        observation-enabled: true
+
 
 llm:
   api-key: ${LLM_API_KEY}
@@ -27,3 +30,33 @@ app:
 
 analysis:
   batch-size: 40
+
+management:
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com:
+      aska:
+        consumer: DEBUG

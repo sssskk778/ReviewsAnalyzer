@@ -13,6 +13,14 @@ export const api = {
   readNotification: (id) => request(`/notifications/${id}/read`, { method: 'DELETE' }),
   readAllNotifications: () => request('/notifications/read-all', { method: 'DELETE' }),
   me: (signal) => request('/users/me', { signal }),
+  updateName: (name) => request('/users/me', { method: 'PUT', body: { name } }),
+  avatar: (signal) => request('/users/me/avatar', { signal, image: true }),
+  uploadAvatar: (file) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request('/users/me/avatar', { method: 'POST', body });
+  },
+  deleteAvatar: () => request('/users/me/avatar', { method: 'DELETE' }),
   contact: (body) => request('/public/contact', { method: 'POST', body, publicRequest: true }),
 };
 

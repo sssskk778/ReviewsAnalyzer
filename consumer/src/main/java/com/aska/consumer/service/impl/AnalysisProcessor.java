@@ -8,6 +8,7 @@ import com.aska.consumer.enums.AnalysisStatus;
 import com.aska.consumer.llm.ReviewAnalyzer;
 import com.aska.consumer.parser.IReviewsParser;
 import com.aska.consumer.service.IAnalysisProcessor;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class AnalysisProcessor implements IAnalysisProcessor {
     private final RabbitTemplate rabbitTemplate;
     private final ReviewAnalyzer analyzer;
+    private final MeterRegistry meterRegistry;
 
     @Value("${app.rabbit.result-routing-key}")
     private String resultRoutingKey;
@@ -39,6 +41,7 @@ public class AnalysisProcessor implements IAnalysisProcessor {
         send(AnalysisResultMessage.started(id));
         try{
             List<Review> reviews = parser.fetchReviews(task.url());
+            meterRegistry.counter("reviews.parsed").increment(reviews.size());
             if(reviews.isEmpty()){
                 send(AnalysisResultMessage.noData(id));
                 log.info("Анализ {}: отзывов нет, статус NO_DATA", id);

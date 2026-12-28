@@ -7,22 +7,28 @@ spring:
     url: jdbc:mysql://127.0.0.1:3306/reviews_analyzer_db
     username: root
     password: ${DB_PASSWORD}
-
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
-
   rabbitmq:
     host: localhost
     port: 5672
-
+    template:
+      observation-enabled: true
+    listener:
+      simple:
+        observation-enabled: true
   data:
     redis:
       host: localhost
       port: 6379
       connect-timeout: 2s
       timeout: 1s
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 app:
   rabbit:
@@ -35,15 +41,40 @@ app:
 pagination:
   page-size: 5
 
+avatar:
+  upload-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
+
 management:
   endpoints:
     web:
       exposure:
-        include: "health"
+        include: health, metrics
   endpoint:
     health:
       probes:
         enabled: true
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 eureka:
   instance:
@@ -54,3 +85,9 @@ eureka:
     serviceUrl:
       defaultZone: http://127.0.0.1:8070/eureka/
 
+
+logging:
+  level:
+    com:
+      aska:
+        core: DEBUG

@@ -4,6 +4,9 @@ import com.aska.consumer.dto.Review;
 import com.aska.consumer.exception.ParserException;
 import com.aska.consumer.parser.IReviewsParser;
 import com.microsoft.playwright.*;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -16,6 +19,7 @@ import java.util.regex.Pattern;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WildberriesParser implements IReviewsParser {
 
     private static final Pattern NM_ID = Pattern.compile("/catalog/(\\d+)");
@@ -23,15 +27,27 @@ public class WildberriesParser implements IReviewsParser {
     private static final String USER_AGENT =  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
     private JsonMapper mapper = new JsonMapper().builder().build();
+    private final MeterRegistry meterRegistry;
 
     @Override
     public List<Review> fetchReviews(String productUrl){
-        long nmId = extractNmId(productUrl);
-        String json = downloadReviewsJson(nmId);
-        if(json == null){
-            return List.of();
+        Timer.Sample sample = Timer.start(meterRegistry);
+        try{
+            long nmId = extractNmId(productUrl);
+            String json = downloadReviewsJson(nmId);
+            if(json == null){
+                return List.of();
+            }
+            return parse(json, nmId);
+        }catch (Exception ex){
+            meterRegistry.counter("parser.errors",
+                    "marketplace", "wildberries").increment();
+            throw ex;
         }
-        return parse(json, nmId);
+        finally {
+            sample.stop(meterRegistry.timer("reviews.parsing.duration",
+                    "marketplace", "wildberries"));
+        }
     }
 
     private long extractNmId(String productUrl) {

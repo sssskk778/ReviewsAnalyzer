@@ -13,6 +13,8 @@ import com.aska.core.model.User;
 import com.aska.core.repository.ProjectRepository;
 import com.aska.core.repository.UserRepository;
 import com.aska.core.service.IProjectService;
+import com.aska.core.util.TransactionUtils;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class ProjectService implements IProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private static final Pattern WILDBERRIES_URL = Pattern.compile("^https?://(www\\.)?wildberries\\.ru/catalog/\\d+(/.*)?$");
+    private final MeterRegistry meterRegistry;
 
     @Value("${pagination.page-size}")
     private int size;
@@ -71,6 +74,7 @@ public class ProjectService implements IProjectService {
         project.setMarketplace(Marketplace.WILDBERRIES);
         project.setProductName(request.productName().trim());
         project.setImageUrl(isBlank(request.imageUrl()) ? null : request.imageUrl().trim());
+        TransactionUtils.executeAfterCommit(() -> meterRegistry.counter("projects.created").increment());
         return ProjectResponse.from(projectRepository.save(project));
     }
 

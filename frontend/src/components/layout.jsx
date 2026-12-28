@@ -7,6 +7,7 @@ import { useAction } from '../hooks/useAction.js';
 import { useResource } from '../hooks/useResource.js';
 import { Brand, Button, EmptyState, ErrorState, Icon, Loading } from './ui.jsx';
 import { Notifications } from './Notifications.jsx';
+import { ProfileAvatar, useProfileAvatar } from './ProfileAvatar.jsx';
 import { DashboardEvents, useDashboardReload } from './DashboardEvents.jsx';
 
 const publicLinks = [['/', 'Главная'], ['/contacts', 'Контакты'], ['/pricing', 'Тарифы']];
@@ -100,6 +101,7 @@ function DashboardContent() {
   const location = useLocation();
   const { id } = useParams();
   const user = profile.data;
+  const avatar = useProfileAvatar(user?.avatarUrl);
   const handle = matches.at(-1)?.handle;
   const analysisId = handle?.analysis && numericId.test(id) ? id : null;
   const loadAnalysis = useCallback(signal => api.analysis(analysisId, signal), [analysisId]);
@@ -108,9 +110,10 @@ function DashboardContent() {
   const crumbs = handle?.analysis ? analysisTrail(analysis.data, location) : handle?.crumbs?.() ?? [];
   const activeSection = handle?.analysis ? crumbs[0]?.[1]?.split('?')[0] : null;
   const userLabel = user?.name || user?.email || 'Профиль';
+  const profilePage = /^\/profile\/?$/.test(location.pathname);
 
-  return <profileContext.Provider value={profile}>
-    <div className="dashboard">
+  return <profileContext.Provider value={{ ...profile, avatar }}>
+    <div className={profilePage ? 'dashboard dashboard--profile' : 'dashboard'}>
       <aside className="sidebar">
         <div className="sidebar-brand"><Brand /></div>
         <nav className="sidebar-nav" aria-label="Разделы кабинета">
@@ -127,7 +130,7 @@ function DashboardContent() {
             {logout.error && <ErrorState error={logout.error} inline />}
           </div>}
           <button type="button" className="account-trigger" onClick={() => setMenu(value => !value)} aria-expanded={menu} aria-label={`Аккаунт · ${userLabel}`}>
-            <span className="avatar">{(user?.name || user?.email || '?').slice(0, 1).toUpperCase()}</span>
+            <ProfileAvatar user={user} avatar={avatar} />
             <span>{userLabel}</span><Icon name="up" size={15} />
           </button>
         </div>
@@ -137,7 +140,7 @@ function DashboardContent() {
           <nav className="breadcrumbs" aria-label="Хлебные крошки">
             {crumbs.map(([label, to], index) => <span key={label}>
               {to ? <Link to={to}>{label}</Link> : <span aria-current={index === crumbs.length - 1 ? 'page' : undefined}>{label}</span>}
-              {(index < crumbs.length - 1 || (crumbs.length === 1 && !handle?.analysis))
+              {(index < crumbs.length - 1 || (crumbs.length === 1 && !handle?.analysis && !profilePage))
                 && <span className="crumb-slash" aria-hidden="true">/</span>}
             </span>)}
           </nav>

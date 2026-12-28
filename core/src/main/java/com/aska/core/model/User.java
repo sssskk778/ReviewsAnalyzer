@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Getter @Setter
@@ -26,6 +27,13 @@ public class User extends BaseEntity {
 
     private boolean active = true;
 
+    private String avatarUrl;
+
     @Transient
     private long monthlyAnalysisCount;
+
+    @Version
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long version;
 }

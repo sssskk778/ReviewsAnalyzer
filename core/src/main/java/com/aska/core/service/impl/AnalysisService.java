@@ -15,6 +15,7 @@ import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.repository.ProjectRepository;
 import com.aska.core.repository.UserRepository;
 import com.aska.core.service.IAnalysisService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,6 +42,7 @@ public class AnalysisService implements IAnalysisService {
     private final UserService userService;
     private final RabbitTemplate rabbitTemplate;
     private final ApplicationEventPublisher events;
+    private final MeterRegistry meterRegistry;
 
     @Value("${app.rabbit.exchange}")
     private String exchange;
@@ -86,9 +88,11 @@ public class AnalysisService implements IAnalysisService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
+                meterRegistry.counter("analyses.created").increment();
                 rabbitTemplate.convertAndSend(exchange,taskRoutingKey, analysisTaskMessage);
             }
         });
+
         return analysis.getAnalysisId();
     }
 

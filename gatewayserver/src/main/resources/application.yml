@@ -3,6 +3,8 @@ server:
 spring:
   application:
     name: gatewayserver
+  reactor:
+    context-propagation: auto
   cloud:
     gateway:
       server:
@@ -46,6 +48,28 @@ management:
   endpoint:
     gateway:
       access: unrestricted
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 
 resilience4j.circuitbreaker:
@@ -55,3 +79,9 @@ resilience4j.circuitbreaker:
       permittedNumberOfCallsInHalfOpenState: 2
       failureRateThreshold: 50
       waitDurationInOpenState: 10000
+
+logging:
+  level:
+    com:
+      aska:
+        gatewayserver: DEBUG

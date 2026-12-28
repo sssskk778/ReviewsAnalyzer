@@ -46,12 +46,13 @@ public class GatewayserverApplication {
 										.setRateLimiter(redisRateLimiter())
 										.setKeyResolver(userKeyResolver()))
 								.filter(identityFilter)
+								.circuitBreaker(c -> c.setName("coreBreaker")
+										.setFallbackUri("forward:/contactSupport"))
 								.retry(retry -> retry.setRetries(2)
 										.setMethods(HttpMethod.GET)
 										.setSeries(HttpStatus.Series.SERVER_ERROR)
 										.setBackoff(Duration.ofMillis(200), Duration.ofMillis(500), 2))
-								.circuitBreaker(c -> c.setName("coreBreaker")
-										.setFallbackUri("forward:/contactSupport")))
+								)
 						.uri("lb://CORE-SERVICE"))
 				.build();
 	}

@@ -9,11 +9,14 @@ import com.aska.core.model.AnalysisRatingDistribution;
 import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.service.IAnalysisResultService;
 import com.aska.core.service.INotificationService;
+import com.aska.core.util.TransactionUtils;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +28,7 @@ public class AnalysisResultService implements IAnalysisResultService {
     private final AnalysisRepository analysisRepository;
     private final INotificationService notificationService;
     private final ApplicationEventPublisher events;
+    private final MeterRegistry meterRegistry;
 
     @Transactional
     @Override
@@ -55,6 +59,9 @@ public class AnalysisResultService implements IAnalysisResultService {
         analysis.setErrorMessage(message.errorMessage());
 
         if(message.status() == AnalysisStatus.COMPLETED){
+            TransactionUtils.executeAfterCommit(() ->
+                    meterRegistry.timer("analyses.duration").record(Duration.between(analysis.getCreatedAt(), LocalDateTime.now()))
+            );
             analysis.setTotalReviews(message.totalReviews());
             analysis.setAverageRating(message.averageRating());
             analysis.setPositiveReviews(message.positiveReviews());
@@ -93,6 +100,9 @@ public class AnalysisResultService implements IAnalysisResultService {
                     .toList());
 
             notificationService.create(analysis, "Aнализ № " + analysis.getNumber(), "Анализ отзывов товара: " + analysis.getProject().getProductName() + " успешно завершён.");
+            TransactionUtils.executeAfterCommit(() ->
+                    meterRegistry.counter("analyses.completed").increment()
+            );
         }
 
         if (message.status() == AnalysisStatus.FAILED) {
@@ -102,11 +112,19 @@ public class AnalysisResultService implements IAnalysisResultService {
                 notificationMessage = notificationMessage.substring(0, 252) + "...";
             }
             notificationService.create(analysis, "Ошибка анализа № " + analysis.getNumber(), notificationMessage);
+            TransactionUtils.executeAfterCommit(() ->
+                    meterRegistry.counter("analyses.failed").increment()
+            );
         }
 
         if (message.status() == AnalysisStatus.NO_DATA) {
             notificationService.create(analysis, "Aнализ № " + analysis.getNumber(),
                     "Не удалось выполнить анализ товара: " + analysis.getProject().getProductName() + ". " + "Нет отзывов.");
+            TransactionUtils.executeAfterCommit(() ->
+                    meterRegistry.counter("analyses.no_data").increment()
+            );
         }
     }
+
+
 }

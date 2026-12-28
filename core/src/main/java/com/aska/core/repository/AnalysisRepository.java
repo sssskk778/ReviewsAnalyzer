@@ -34,4 +34,6 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
 
     @Query("SELECT MAX(a.number) FROM Analysis a WHERE a.project.projectId = :projectId")
     Optional<Integer> findMaxNumberByProjectProjectId(@Param("projectId") Long projectId);
+
+    long countByStatus(AnalysisStatus status);
 }

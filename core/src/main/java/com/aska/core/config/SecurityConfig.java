@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/error", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/public/**", "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/public/**", "/actuator/metrics/**", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(resource -> resource

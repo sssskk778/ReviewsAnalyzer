@@ -249,7 +249,8 @@ main { min-width: 0; }
 .account-trigger:hover { background: var(--raised); }
 .account-trigger > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-trigger .icon { color: var(--muted-deep); }
-.avatar { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--accent-border); border-radius: 9px; background: #2e411f; color: var(--accent); font-weight: 600; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border: 1px solid var(--accent-border); border-radius: 9px; background: #2e411f; color: var(--accent); font-weight: 600; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 .account-menu { position: absolute; bottom: 100%; left: 0; z-index: 3; width: 202px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); }
 .account-menu > a, .account-menu > button { display: block; padding: 9px 10px; border: 0; background: transparent; color: inherit; text-align: left; width: 100%; border-radius: 6px; }
 .account-menu > :is(a, button):hover { background: var(--accent-bg); color: var(--accent); }
@@ -581,15 +582,6 @@ main { min-width: 0; }
 .mention-bar { display: block; width: min(100%, 133px); }
 .mention-bar i { display: block; height: 5px; border-radius: 5px; }
 
-.profile-grid { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 322px); gap: 40px; }
-.profile-card { display: flex; flex-direction: column; align-items: center; gap: 9px; min-height: 283px; padding: 28px 20px; text-align: center; }
-.avatar--large { font-size: 42px; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #4a6232, #2e411f 75%); }
-.profile-card h2 { margin-top: 8px; font-size: 27px; overflow-wrap: anywhere; max-width: 100%; }
-.profile-card p { font-size: 14px; overflow-wrap: anywhere; max-width: 100%; }
-.tier-badge { margin-top: 10px; min-width: 66px; padding: 5px 10px; border: 1px solid var(--accent-border); border-radius: 14px; background: var(--accent-bg); color: var(--accent); font-size: 12px; font-weight: 600; }
-.profile-limit { display: grid; justify-items: start; align-content: start; gap: 16px; }
-.profile-limit h2 { font-size: 20px; }
-.profile-limit p { color: var(--muted); }
 .settings-notice { min-height: 72px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 13px; background: #192019; }
 .settings-notice .icon { color: var(--muted); }
 
@@ -631,7 +623,6 @@ body:has(.modal[open]) { overflow: hidden; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analysis-report > .report-panel { grid-column: 1 / -1; }
   .report-panel .sentiment-legend { max-width: 360px; }
-  .profile-grid { gap: 24px; }
   .step { padding: 16px; }
   .plan { padding: 20px; }
 }
@@ -712,7 +703,6 @@ body:has(.modal[open]) { overflow: hidden; }
   .data-table tbody tr { padding-block: 7px; }
   .data-table [data-label]::before { content: attr(data-label); color: var(--muted); font-size: 12px; font-weight: 500; text-align: left; }
   .mention-count { min-width: 60px; justify-items: end; }
-  .profile-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 450px) {
