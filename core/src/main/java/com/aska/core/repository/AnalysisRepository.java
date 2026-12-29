@@ -10,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -29,8 +28,6 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
         """)
     Page<Analysis> findHistory(@Param("projectId") Long projectId, @Param("email") String email,
                             @Param("status") AnalysisStatus status, Pageable pageable);
-
-    long countByProjectUserEmailAndStatusNotAndCreatedAtGreaterThanEqual(String email, AnalysisStatus status, LocalDateTime date);
 
     @Query("SELECT MAX(a.number) FROM Analysis a WHERE a.project.projectId = :projectId")
     Optional<Integer> findMaxNumberByProjectProjectId(@Param("projectId") Long projectId);

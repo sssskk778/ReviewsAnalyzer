@@ -94,7 +94,8 @@ export function DashboardLayout() {
 }
 
 function DashboardContent() {
-  const profile = useResource(api.me);
+  const profile = useResource(api.me, { keepDataOnReload: true });
+  useDashboardReload('analysis-changed', profile.reload);
   const logout = useAction();
   const [menu, setMenu] = useState(false);
   const matches = useMatches();

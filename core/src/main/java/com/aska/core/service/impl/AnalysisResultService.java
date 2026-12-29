@@ -2,12 +2,14 @@ package com.aska.core.service.impl;
 
 import com.aska.core.dto.AnalysisResultMessage;
 import com.aska.core.enums.AnalysisStatus;
+import com.aska.core.enums.AnalysisUsageStatus;
 import com.aska.core.events.DashboardUpdate;
 import com.aska.core.model.Analysis;
 import com.aska.core.model.AnalysisAspect;
 import com.aska.core.model.AnalysisRatingDistribution;
 import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.service.IAnalysisResultService;
+import com.aska.core.service.IAnalysisUsageService;
 import com.aska.core.service.INotificationService;
 import com.aska.core.util.TransactionUtils;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -27,12 +29,24 @@ public class AnalysisResultService implements IAnalysisResultService {
 
     private final AnalysisRepository analysisRepository;
     private final INotificationService notificationService;
+    private final IAnalysisUsageService analysisUsageService;
     private final ApplicationEventPublisher events;
     private final MeterRegistry meterRegistry;
 
     @Transactional
     @Override
     public void apply(AnalysisResultMessage message){
+
+        switch (message.status()){
+            case COMPLETED, NO_DATA -> analysisUsageService.finish(
+                    message.analysisId(), AnalysisUsageStatus.COMPLETED
+            );
+            case FAILED -> analysisUsageService.finish(
+                    message.analysisId(), AnalysisUsageStatus.FAILED
+            );
+            default -> {}
+        }
+
         Analysis analysis = analysisRepository.findById(message.analysisId()).orElse(null);
         if(analysis == null){
             return;

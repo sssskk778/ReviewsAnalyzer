@@ -13,8 +13,8 @@ import com.aska.core.model.Project;
 import com.aska.core.model.User;
 import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.repository.ProjectRepository;
-import com.aska.core.repository.UserRepository;
 import com.aska.core.service.IAnalysisService;
+import com.aska.core.service.IAnalysisUsageService;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -38,8 +38,7 @@ public class AnalysisService implements IAnalysisService {
 
     private final ProjectRepository projectRepository;
     private final AnalysisRepository analysisRepository;
-    private final UserRepository userRepository;
-    private final UserService userService;
+    private final IAnalysisUsageService analysisUsageService;
     private final RabbitTemplate rabbitTemplate;
     private final ApplicationEventPublisher events;
     private final MeterRegistry meterRegistry;
@@ -60,19 +59,11 @@ public class AnalysisService implements IAnalysisService {
     @Override
     public Long createAnalysis(Long projectId, String email) {
         Project project = getOwnedProject(projectId, email);
+        User user = project.getUser();
+        analysisUsageService.checkLimit(user);
 
         if(analysisRepository.existsByProjectProjectIdAndStatusIn(projectId, ACTIVE)){
             throw new ConflictException("Анализ этого продукта уже выполняется");
-        }
-
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
-
-        long currentPeriodCount = userService.getMonthlyAnalysisCount(user);
-        int limit = user.getTier().getMonthlyAnalysisLimit();
-
-        if (currentPeriodCount >= limit) {
-            throw new ConflictException("Превышен лимит анализов за месяц: " + user.getTier().getMonthlyAnalysisLimit());
         }
 
         Analysis analysis = new Analysis();
@@ -82,6 +73,7 @@ public class AnalysisService implements IAnalysisService {
         int nextNumber = analysisRepository.findMaxNumberByProjectProjectId(projectId).orElse(0) + 1;
         analysis.setNumber(nextNumber);
         analysisRepository.save(analysis);
+        analysisUsageService.create(user, analysis.getAnalysisId());
         events.publishEvent(DashboardUpdate.analysis(email, projectId, analysis.getAnalysisId()));
 
         AnalysisTaskMessage analysisTaskMessage = new AnalysisTaskMessage(analysis.getAnalysisId(),projectId, project.getMarketplaceUrl());

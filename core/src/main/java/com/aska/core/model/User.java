@@ -29,9 +29,6 @@ public class User extends BaseEntity {
 
     private String avatarUrl;
 
-    @Transient
-    private long monthlyAnalysisCount;
-
     @Version
     @Column(nullable = false)
     @ColumnDefault("0")

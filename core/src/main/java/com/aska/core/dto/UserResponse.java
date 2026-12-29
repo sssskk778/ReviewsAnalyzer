@@ -24,10 +24,10 @@ public record UserResponse(
         long monthlyAnalysisCount,
 
         int monthlyAnalysisLimit
+
 ) {
-    public static UserResponse from(User user){
+    public static UserResponse from(User user, long monthlyAnalysisCount){
         return new UserResponse(user.getUserId(), user.getEmail(), user.getName(),
-                user.getTier(), user.getAvatarUrl(), user.getMonthlyAnalysisCount(),
-                user.getTier().getMonthlyAnalysisLimit());
+                user.getTier(), user.getAvatarUrl(), monthlyAnalysisCount, user.getTier().getMonthlyAnalysisLimit()) ;
     }
 }

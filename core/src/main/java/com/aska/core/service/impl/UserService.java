@@ -2,12 +2,11 @@ package com.aska.core.service.impl;
 
 import com.aska.core.dto.AvatarResponse;
 import com.aska.core.dto.UserResponse;
-import com.aska.core.enums.AnalysisStatus;
 import com.aska.core.exception.UnauthorizedException;
 import com.aska.core.model.User;
-import com.aska.core.repository.AnalysisRepository;
 import com.aska.core.repository.UserRepository;
 import com.aska.core.service.AvatarStorageService;
+import com.aska.core.service.IAnalysisUsageService;
 import com.aska.core.service.IUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,8 +17,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 @Slf4j
@@ -28,8 +25,8 @@ import java.util.Locale;
 public class UserService implements IUserService {
 
     private final UserRepository userRepository;
-    private final AnalysisRepository analysisRepository;
     private final AvatarStorageService avatarStorageService;
+    private final IAnalysisUsageService analysisUsageService;
 
 
     @Transactional
@@ -47,8 +44,9 @@ public class UserService implements IUserService {
 
     @Transactional(readOnly = true)
     @Override
-    public User getByEmail(String email) {
-        return withMonthlyAnalysisCount(getUser(email));
+    public UserResponse getByEmail(String email) {
+        User user = getUser(email);
+        return UserResponse.from(user,analysisUsageService.getMonthlyAnalysisCount(user));
     }
 
     @Transactional
@@ -56,7 +54,7 @@ public class UserService implements IUserService {
     public UserResponse updateUsername(String email, String name) {
         User user = getUser(email);
         user.setName(name.trim());
-        return UserResponse.from(withMonthlyAnalysisCount(user));
+        return UserResponse.from(user, analysisUsageService.getMonthlyAnalysisCount(user));
     }
 
     @Transactional
@@ -71,7 +69,7 @@ public class UserService implements IUserService {
             avatarStorageService.delete(oldAvatar);
         }
 
-        return UserResponse.from(withMonthlyAnalysisCount(user));
+        return UserResponse.from(user,analysisUsageService.getMonthlyAnalysisCount(user));
     }
 
     @Transactional
@@ -80,7 +78,7 @@ public class UserService implements IUserService {
         User user = getUser(email);
         cleanUpAvatarAfterTransaction(user.getAvatarUrl(),null);
         user.setAvatarUrl(null);
-        return UserResponse.from(withMonthlyAnalysisCount(user));
+        return UserResponse.from(user, analysisUsageService.getMonthlyAnalysisCount(user));
     }
 
     @Transactional(readOnly = true)
@@ -99,23 +97,9 @@ public class UserService implements IUserService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    public long getMonthlyAnalysisCount(User user) {
-
-        LocalDateTime now = LocalDateTime.now();
-        long months = ChronoUnit.MONTHS.between(user.getCreatedAt(), now);
-        LocalDateTime periodStart = user.getCreatedAt().plusMonths(months);
-        return analysisRepository.countByProjectUserEmailAndStatusNotAndCreatedAtGreaterThanEqual(
-                user.getEmail(), AnalysisStatus.FAILED, periodStart);
-    }
-
     private User getUser(String email){
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Пользователь не найден"));
-    }
-
-    private User withMonthlyAnalysisCount(User user) {
-        user.setMonthlyAnalysisCount(getMonthlyAnalysisCount(user));
-        return user;
     }
 
     private void cleanUpAvatarAfterTransaction(String oldAvatar, String newAvatar) {

@@ -179,7 +179,7 @@ export function Profile() {
   const profile = useProfile();
   return <div className="profile-page">
     <PageHeading title="Профиль" />
-    {profile.pending ? <Loading className="loading--page" />
+    {profile.pending && !profile.data ? <Loading className="loading--page" />
       : profile.error ? <ErrorState error={profile.error} retry={profile.reload} />
       : profile.data ? <ProfileContent profile={profile} />
       : <EmptyState icon="user" title="Данные профиля отсутствуют" />}

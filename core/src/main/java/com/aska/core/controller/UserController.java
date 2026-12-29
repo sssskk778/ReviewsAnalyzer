@@ -1,6 +1,7 @@
 package com.aska.core.controller;
 
 import com.aska.core.dto.*;
+import com.aska.core.service.IAnalysisUsageService;
 import com.aska.core.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -42,7 +43,7 @@ public class UserController {
     })
     @GetMapping("/me")
     public UserResponse me(Principal principal){
-        return UserResponse.from(userService.getByEmail(principal.getName()));
+        return userService.getByEmail(principal.getName());
     }
 
     @PutMapping("/me")
