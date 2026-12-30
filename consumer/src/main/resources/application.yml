@@ -3,6 +3,39 @@ spring:
     name: consumer-service
   main:
     web-application-type: none
+  cloud:
+    function:
+      definition: analysisTask
+    stream:
+      output-bindings: analysisResult-out-0
+
+      bindings:
+        analysisTask-in-0:
+          destination: analyses-exchange
+          group: analyses-task-queue
+          content-type: application/json
+
+        analysisResult-out-0:
+          destination: analyses-exchange
+          content-type: application/json
+          producer:
+            required-groups: analyses-results-queue
+
+      rabbit:
+        bindings:
+          analysisTask-in-0:
+            consumer:
+              exchange-type: direct
+              queue-name-group-only: true
+              binding-routing-key: analyses.routing.key
+              prefetch: 1
+
+          analysisResult-out-0:
+            producer:
+              exchange-type: direct
+              queue-name-group-only: true
+              binding-routing-key: analyses.results.key
+              routing-key-expression: "'analyses.results.key'"
   rabbitmq:
     host: localhost
     port: 5672
@@ -18,15 +51,6 @@ llm:
   api-key: ${LLM_API_KEY}
   model: gemini-3.5-flash-lite
   url: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
-
-app:
-  rabbit:
-    exchange: analyses-exchange
-    task-queue: analyses-task-queue
-    task-routing-key: analyses.routing.key
-    result-queue: analyses-results-queue
-    result-routing-key: analyses.results.key
-
 
 analysis:
   batch-size: 40

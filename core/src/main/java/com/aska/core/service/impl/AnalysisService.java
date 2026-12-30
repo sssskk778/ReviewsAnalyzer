@@ -17,8 +17,8 @@ import com.aska.core.service.IAnalysisService;
 import com.aska.core.service.IAnalysisUsageService;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,15 +39,9 @@ public class AnalysisService implements IAnalysisService {
     private final ProjectRepository projectRepository;
     private final AnalysisRepository analysisRepository;
     private final IAnalysisUsageService analysisUsageService;
-    private final RabbitTemplate rabbitTemplate;
     private final ApplicationEventPublisher events;
     private final MeterRegistry meterRegistry;
-
-    @Value("${app.rabbit.exchange}")
-    private String exchange;
-
-    @Value("${app.rabbit.task-routing-key}")
-    private String taskRoutingKey;
+    private final StreamBridge streamBridge;
 
     @Value("${pagination.page-size}")
     private int size;
@@ -81,7 +75,9 @@ public class AnalysisService implements IAnalysisService {
             @Override
             public void afterCommit() {
                 meterRegistry.counter("analyses.created").increment();
-                rabbitTemplate.convertAndSend(exchange,taskRoutingKey, analysisTaskMessage);
+                if (!streamBridge.send("analysisTask-out-0", analysisTaskMessage)) {
+                    throw new IllegalStateException("Не удалось отправить задание на анализ");
+                }
             }
         });
 

@@ -11,8 +11,7 @@ import com.aska.consumer.service.IAnalysisProcessor;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -23,16 +22,10 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class AnalysisProcessor implements IAnalysisProcessor {
-    private final RabbitTemplate rabbitTemplate;
     private final ReviewAnalyzer analyzer;
     private final MeterRegistry meterRegistry;
-
-    @Value("${app.rabbit.result-routing-key}")
-    private String resultRoutingKey;
-    @Value("${app.rabbit.exchange}")
-    private String exchange;
-
     private final IReviewsParser parser;
+    private final StreamBridge streamBridge;
 
     @Override
     public void process(AnalysisTaskMessage task){
@@ -56,8 +49,10 @@ public class AnalysisProcessor implements IAnalysisProcessor {
         }
     }
 
-    private void send(AnalysisResultMessage message){
-        rabbitTemplate.convertAndSend(exchange,resultRoutingKey, message);
+    private void send(AnalysisResultMessage message) {
+        if (!streamBridge.send("analysisResult-out-0", message)) {
+            throw new IllegalStateException("Не удалось отправить результат анализа");
+        }
     }
 
     private AnalysisResultMessage buildResult(Long id, List<Review> reviews, LlmAnalysisResult llm){

@@ -11,6 +11,39 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  cloud:
+    function:
+      definition: analysisResult
+    stream:
+      output-bindings: analysisTask-out-0
+
+      bindings:
+        analysisTask-out-0:
+          destination: analyses-exchange
+          content-type: application/json
+          producer:
+            required-groups: analyses-task-queue
+
+        analysisResult-in-0:
+          destination: analyses-exchange
+          group: analyses-results-queue
+          content-type: application/json
+
+      rabbit:
+        bindings:
+          analysisTask-out-0:
+            producer:
+              exchange-type: direct
+              queue-name-group-only: true
+              binding-routing-key: analyses.routing.key
+              routing-key-expression: "'analyses.routing.key'"
+
+          analysisResult-in-0:
+            consumer:
+              exchange-type: direct
+              queue-name-group-only: true
+              binding-routing-key: analyses.results.key
+
   rabbitmq:
     host: localhost
     port: 5672
@@ -30,13 +63,6 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
 
-app:
-  rabbit:
-    exchange: analyses-exchange
-    task-queue: analyses-task-queue
-    task-routing-key: analyses.routing.key
-    result-queue: analyses-results-queue
-    result-routing-key: analyses.results.key
 
 pagination:
   page-size: 5

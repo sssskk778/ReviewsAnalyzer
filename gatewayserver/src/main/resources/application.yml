@@ -80,6 +80,11 @@ resilience4j.circuitbreaker:
       failureRateThreshold: 50
       waitDurationInOpenState: 10000
 
+resilience4j.timelimiter:
+  instances:
+    coreBreaker:
+      timeout-duration: 5s
+
 logging:
   level:
     com:
